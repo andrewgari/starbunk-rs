@@ -1,14 +1,36 @@
 use crate::assignment::{Assignment, AssignmentError};
+use rand::seq::SliceRandom;
 use rand::Rng;
 use serenity::all::UserId;
+use std::collections::HashSet;
 
 /// Random derangement over `participants` (N >= 2): nobody gifts themselves,
 /// everyone gives exactly once and receives exactly once.
+///
+/// Uses rejection sampling over uniform shuffles (expected ~e attempts), so
+/// every derangement is equally likely.
 pub fn derange<R: Rng>(
-    _participants: &[UserId],
-    _rng: &mut R,
+    participants: &[UserId],
+    rng: &mut R,
 ) -> Result<Vec<Assignment>, AssignmentError> {
-    Ok(Vec::new())
+    if participants.len() < 2 {
+        return Err(AssignmentError::NotEnoughParticipants);
+    }
+    let unique: HashSet<_> = participants.iter().collect();
+    if unique.len() != participants.len() {
+        return Err(AssignmentError::DuplicateParticipants);
+    }
+    let mut recipients = participants.to_vec();
+    loop {
+        recipients.shuffle(rng);
+        if participants.iter().zip(&recipients).all(|(g, r)| g != r) {
+            return Ok(participants
+                .iter()
+                .zip(&recipients)
+                .map(|(&gifter, &recipient)| Assignment { gifter, recipient })
+                .collect());
+        }
+    }
 }
 
 #[cfg(test)]

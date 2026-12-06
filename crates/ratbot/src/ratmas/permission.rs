@@ -1,8 +1,8 @@
 use serenity::all::Permissions;
 
 /// `/ratmas start` and `/ratmas assign` require Manage Guild.
-pub fn may_run_admin_command(_perms: Permissions) -> bool {
-    false
+pub fn may_run_admin_command(perms: Permissions) -> bool {
+    perms.contains(Permissions::MANAGE_GUILD)
 }
 
 #[cfg(test)]

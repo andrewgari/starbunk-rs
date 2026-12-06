@@ -1,5 +1,4 @@
 //! Role-based two-phase Secret Santa (registry, then assignment).
-//! STUBS ONLY (TDD PR 1): behaviour is defined by the tests in each submodule.
 
 pub mod assign;
 pub mod derangement;

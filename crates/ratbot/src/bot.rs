@@ -1,16 +1,23 @@
 use crate::commands::{handle_ratmas_command, register_commands};
-use crate::interaction::{handle_component_interaction, handle_dm_message};
-use crate::store::Store;
+use crate::interaction::{handle_component_interaction, handle_modal_interaction};
+use crate::ratmas::registry::RatmasStore;
 use async_trait::async_trait;
-use serenity::all::{Context, EventHandler, Interaction, Message, Ready};
+use serenity::all::{Context, EventHandler, Interaction, Ready};
 use std::sync::Arc;
 
+#[derive(Debug)]
 pub struct RatBotHandler {
-    store: Arc<dyn Store>,
+    store: Arc<dyn RatmasStore>,
+}
+
+impl std::fmt::Debug for dyn RatmasStore {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("dyn RatmasStore")
+    }
 }
 
 impl RatBotHandler {
-    pub fn new(store: Arc<dyn Store>) -> Self {
+    pub fn new(store: Arc<dyn RatmasStore>) -> Self {
         Self { store }
     }
 }
@@ -18,68 +25,23 @@ impl RatBotHandler {
 #[async_trait]
 impl EventHandler for RatBotHandler {
     async fn ready(&self, ctx: Context, ready: Ready) {
-        tracing::info!("RatBot connected as {}", ready.user.name);
+        tracing::info!(bot = "ratbot", user = %ready.user.name, "connected");
         if let Err(e) = register_commands(&ctx).await {
-            tracing::error!("Failed to register RatBot commands: {}", e);
-        }
-    }
-
-    async fn message(&self, ctx: Context, msg: Message) {
-        let msg = starbunk::discord::StarbunkMessage::from_serenity(msg);
-        if msg.sender.is_bot() {
-            return;
-        }
-
-        if msg.guild_id.is_none() {
-            if let Err(e) = handle_dm_message(&ctx, &msg, self.store.clone()).await {
-                tracing::error!("Error handling DM message: {}", e);
-            }
-        } else if msg.content == "ping ratbot" {
-            if let Err(e) = msg
-                .channel_id
-                .send_message(
-                    &ctx.http,
-                    serenity::all::CreateMessage::new().content("Pong from ratbot!"),
-                )
-                .await
-            {
-                tracing::error!("Failed to send ping response: {}", e);
-            }
+            tracing::error!(bot = "ratbot", err = %e, "failed to register commands");
         }
     }
 
     async fn interaction_create(&self, ctx: Context, interaction: Interaction) {
-        match interaction {
-            Interaction::Command(command) => {
-                if command.data.name == "ratmas" {
-                    let response =
-                        match handle_ratmas_command(&ctx, &command, self.store.clone()).await {
-                            Ok(msg) => msg,
-                            Err(e) => {
-                                tracing::error!("Ratmas command error: {}", e);
-                                "An error occurred executing the command.".to_string()
-                            }
-                        };
-
-                    let _ = command
-                        .create_response(
-                            &ctx.http,
-                            serenity::all::CreateInteractionResponse::Message(
-                                serenity::all::CreateInteractionResponseMessage::new()
-                                    .content(response),
-                            ),
-                        )
-                        .await;
-                }
+        let result = match interaction {
+            Interaction::Command(c) if c.data.name == "ratmas" => {
+                handle_ratmas_command(&ctx, &c, self.store.clone()).await
             }
-            Interaction::Component(component) => {
-                if let Err(e) =
-                    handle_component_interaction(&ctx, &component, self.store.clone()).await
-                {
-                    tracing::error!("Error handling component interaction: {}", e);
-                }
-            }
-            _ => {}
+            Interaction::Component(c) => handle_component_interaction(&ctx, &c).await,
+            Interaction::Modal(m) => handle_modal_interaction(&ctx, &m, self.store.clone()).await,
+            _ => Ok(()),
+        };
+        if let Err(e) = result {
+            tracing::error!(bot = "ratbot", err = %e, "interaction handling failed");
         }
     }
 }

@@ -1,7 +1,9 @@
+use super::derangement::derange;
 use super::registry::RatmasStore;
 use async_trait::async_trait;
 use rand::Rng;
 use serenity::all::UserId;
+use std::collections::HashSet;
 
 /// A guild member eligible for Ratmas (holds the `ratmas-<year>` role).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,14 +36,74 @@ pub struct AssignOutcome {
 /// Phase 2: derange registered members, persist, DM each giver their
 /// recipient's name and wishlist. DM failures are reported in the summary.
 pub async fn run_assign<R: Rng + Send>(
-    _year: i32,
-    _members: &[Member],
-    _store: &dyn RatmasStore,
-    _dm: &dyn DmSender,
-    _rng: &mut R,
+    year: i32,
+    members: &[Member],
+    store: &dyn RatmasStore,
+    dm: &dyn DmSender,
+    rng: &mut R,
 ) -> Result<AssignOutcome, AssignError> {
+    let store_err = |e: anyhow::Error| AssignError::Store(e.to_string());
+    if store.has_assignments(year).map_err(store_err)? {
+        return Err(AssignError::AlreadyAssigned);
+    }
+    let registered: HashSet<UserId> = store
+        .registered(year)
+        .map_err(store_err)?
+        .into_iter()
+        .collect();
+    // Only registered users who still hold the role take part.
+    let mut eligible: Vec<&Member> = members
+        .iter()
+        .filter(|m| registered.contains(&m.id))
+        .collect();
+    eligible.sort_by_key(|m| m.id);
+    eligible.dedup_by_key(|m| m.id);
+    if eligible.len() < 2 {
+        return Err(AssignError::NotEnoughParticipants);
+    }
+    let ids: Vec<UserId> = eligible.iter().map(|m| m.id).collect();
+    let assignments = derange(&ids, rng).map_err(|e| AssignError::Store(format!("{e:?}")))?;
+    let pairs: Vec<(UserId, UserId)> = assignments
+        .iter()
+        .map(|a| (a.gifter, a.recipient))
+        .collect();
+    store.save_assignments(year, &pairs).map_err(store_err)?;
+
+    let mut failed: Vec<UserId> = Vec::new();
+    for (giver, recipient) in &pairs {
+        let name = eligible
+            .iter()
+            .find(|m| m.id == *recipient)
+            .map(|m| m.name.as_str())
+            .unwrap_or("your recipient");
+        let wishlist = store
+            .get_wishlist(year, *recipient)
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| "(no wishlist on file)".to_string());
+        let text = format!(
+            "🎁 Ratmas {year}: you are the Secret Santa for **{name}**!\nTheir Amazon wishlist: {wishlist}"
+        );
+        if let Err(e) = dm.send_dm(*giver, &text).await {
+            tracing::warn!(bot = "ratbot", year, giver = %giver, err = %e, "assignment DM failed");
+            failed.push(*giver);
+        }
+    }
+
+    let mut summary = format!(
+        "Assignments created for {year}: {} participants, {} DMs sent.",
+        pairs.len(),
+        pairs.len() - failed.len()
+    );
+    if !failed.is_empty() {
+        let who: Vec<String> = failed.iter().map(|u| format!("<@{}>", u.get())).collect();
+        summary.push_str(&format!(
+            "\nCould not DM: {} (their DMs are likely closed; ask them to open DMs).",
+            who.join(", ")
+        ));
+    }
     Ok(AssignOutcome {
-        admin_summary: String::new(),
+        admin_summary: summary,
     })
 }
 

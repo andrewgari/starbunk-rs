@@ -1,11 +1,25 @@
 //! Offline interaction-boundary seams for `/ratmas start`, the wishlist modal
-//! and `/ratmas assign`. STUBS ONLY (TDD PR 1): the serenity glue calls these.
+//! and `/ratmas assign`. The serenity glue (`crate::commands`) calls these.
 
-use super::assign::{AssignError, DmSender, Member};
+use super::assign::{run_assign, AssignError, DmSender, Member};
 use super::registry::RatmasStore;
+use super::year::role_name;
 use async_trait::async_trait;
 use rand::Rng;
 use serenity::all::UserId;
+
+/// Prefix of the wishlist button/modal custom_id; the year follows the colon.
+pub const WISHLIST_ID_PREFIX: &str = "ratmas_wishlist:";
+
+/// custom_id for the wishlist button/modal of `year`.
+pub fn wishlist_custom_id(year: i32) -> String {
+    format!("{WISHLIST_ID_PREFIX}{year}")
+}
+
+/// Parse the year back out of a wishlist custom_id.
+pub fn parse_wishlist_custom_id(id: &str) -> Option<i32> {
+    id.strip_prefix(WISHLIST_ID_PREFIX)?.parse().ok()
+}
 
 /// DM sent by `/ratmas start`: explanatory text plus a wishlist button.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,43 +41,105 @@ pub struct CommandReply {
     pub ephemeral: bool,
 }
 
-/// `/ratmas start`: DM every member holding `ratmas-<year>` a wishlist button.
-pub async fn run_start(
-    _year: i32,
-    _members: &[Member],
-    _sender: &dyn PromptSender,
-) -> CommandReply {
-    CommandReply {
-        content: String::new(),
-        ephemeral: false,
+impl CommandReply {
+    fn ephemeral(content: impl Into<String>) -> Self {
+        Self {
+            content: content.into(),
+            ephemeral: true,
+        }
     }
+}
+
+/// `/ratmas start`: DM every member holding `ratmas-<year>` a wishlist button.
+pub async fn run_start(year: i32, members: &[Member], sender: &dyn PromptSender) -> CommandReply {
+    let role = role_name(year);
+    if members.is_empty() {
+        return CommandReply::ephemeral(format!(
+            "No members hold the `{role}` role. Assign it first, then run `/ratmas start` again."
+        ));
+    }
+    let prompt = WishlistPrompt {
+        text: format!(
+            "🎄 Ratmas {year}: you hold the `{role}` role, so you're in the Secret Santa! \
+             Press the button below and submit your Amazon wishlist URL. \
+             You can press it again later to replace your wishlist."
+        ),
+        button_custom_id: wishlist_custom_id(year),
+    };
+    let mut failed = Vec::new();
+    for m in members {
+        if let Err(e) = sender.send_prompt(m.id, &prompt).await {
+            tracing::warn!(bot = "ratbot", year, user = %m.id, err = %e, "start DM failed");
+            failed.push(format!("<@{}>", m.id.get()));
+        }
+    }
+    let mut content = format!(
+        "Sent the wishlist prompt to {} of {} members holding `{role}`.",
+        members.len() - failed.len(),
+        members.len()
+    );
+    if !failed.is_empty() {
+        content.push_str(&format!("\nCould not DM: {}", failed.join(", ")));
+    }
+    CommandReply::ephemeral(content)
+}
+
+/// True for an `http(s)` URL pointing at an Amazon (or short-link) host.
+fn is_amazon_url(url: &str) -> bool {
+    let Some(rest) = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))
+    else {
+        return false;
+    };
+    let host = rest
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or("")
+        .to_lowercase();
+    !host.contains(char::is_whitespace)
+        && (host.contains("amazon.") || host.contains("amzn.") || host == "a.co")
 }
 
 /// Wishlist modal submit: persist the URL for (year, user).
 pub fn handle_modal_submit(
-    _year: i32,
-    _user: UserId,
-    _url: &str,
-    _store: &dyn RatmasStore,
+    year: i32,
+    user: UserId,
+    url: &str,
+    store: &dyn RatmasStore,
 ) -> anyhow::Result<CommandReply> {
-    Ok(CommandReply {
-        content: String::new(),
-        ephemeral: false,
-    })
+    let url = url.trim();
+    if !is_amazon_url(url) {
+        return Ok(CommandReply::ephemeral(
+            "That doesn't look like an Amazon wishlist URL. Press the button and try again.",
+        ));
+    }
+    store.save_wishlist(year, user, url)?;
+    Ok(CommandReply::ephemeral(format!(
+        "Saved your Ratmas {year} wishlist. Press the button again any time to replace it."
+    )))
 }
 
 /// `/ratmas assign`: run assignment and wrap the result as a reply.
 pub async fn handle_assign_command<R: Rng + Send>(
-    _year: i32,
-    _members: &[Member],
-    _store: &dyn RatmasStore,
-    _dm: &dyn DmSender,
-    _rng: &mut R,
+    year: i32,
+    members: &[Member],
+    store: &dyn RatmasStore,
+    dm: &dyn DmSender,
+    rng: &mut R,
 ) -> CommandReply {
-    let _ = AssignError::AlreadyAssigned;
-    CommandReply {
-        content: String::new(),
-        ephemeral: false,
+    match run_assign(year, members, store, dm, rng).await {
+        Ok(out) => CommandReply::ephemeral(out.admin_summary),
+        Err(AssignError::AlreadyAssigned) => CommandReply::ephemeral(format!(
+            "Assignments already exist for {year}; refusing to reassign."
+        )),
+        Err(AssignError::NotEnoughParticipants) => CommandReply::ephemeral(
+            "Need at least 2 registered participants (holding the role) to assign.",
+        ),
+        Err(AssignError::Store(e)) => {
+            tracing::error!(bot = "ratbot", year, err = %e, "assign store error");
+            CommandReply::ephemeral("Storage error while assigning; nothing was sent.")
+        }
     }
 }
 
@@ -201,5 +277,33 @@ mod tests {
         let reply = handle_assign_command(2026, &members(4), &store, &dm, &mut rng).await;
         assert!(reply.ephemeral);
         assert!(!reply.content.is_empty());
+    }
+
+    #[test]
+    fn modal_submit_rejects_non_amazon_urls() {
+        let store = MemStore::default();
+        for bad in [
+            "",
+            "not a url",
+            "https://evil.example/amazon.com",
+            "ftp://amazon.com/x",
+        ] {
+            let r = handle_modal_submit(2026, UserId::new(7), bad, &store).expect("ok");
+            assert!(r.ephemeral);
+            assert_eq!(
+                store.get_wishlist(2026, UserId::new(7)).expect("get"),
+                None,
+                "{bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn custom_id_round_trips_year() {
+        assert_eq!(
+            parse_wishlist_custom_id(&wishlist_custom_id(2026)),
+            Some(2026)
+        );
+        assert_eq!(parse_wishlist_custom_id("other:2026"), None);
     }
 }

@@ -1,11 +1,13 @@
+use chrono::Datelike;
+
 /// Current calendar year, computed at runtime.
 pub fn current_year() -> i32 {
-    0
+    chrono::Utc::now().year()
 }
 
 /// Name of the participant role for `year`, e.g. `ratmas-2026`.
-pub fn role_name(_year: i32) -> String {
-    String::new()
+pub fn role_name(year: i32) -> String {
+    format!("ratmas-{year}")
 }
 
 #[cfg(test)]

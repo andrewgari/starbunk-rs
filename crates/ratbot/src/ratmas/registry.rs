@@ -1,5 +1,8 @@
+use serde::{Deserialize, Serialize};
 use serenity::all::UserId;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 /// Persistent store for wishlists (keyed by year + user id) and assignments.
 pub trait RatmasStore: Send + Sync {
@@ -13,35 +16,89 @@ pub trait RatmasStore: Send + Sync {
     fn save_assignments(&self, year: i32, pairs: &[(UserId, UserId)]) -> anyhow::Result<()>;
 }
 
-/// File-backed store that survives restarts. STUB: does nothing yet.
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct Data {
+    wishlists: BTreeMap<i32, BTreeMap<u64, String>>,
+    assignments: BTreeMap<i32, Vec<(u64, u64)>>,
+}
+
+/// JSON-file-backed store that survives restarts. Writes are atomic
+/// (temp file + rename).
 #[derive(Debug)]
 pub struct FileStore {
-    _path: PathBuf,
+    path: PathBuf,
+    data: Mutex<Data>,
 }
 
 impl FileStore {
     pub fn open(path: &Path) -> anyhow::Result<Self> {
+        let data = match std::fs::read_to_string(path) {
+            Ok(text) => serde_json::from_str(&text)?,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Data::default(),
+            Err(e) => return Err(e.into()),
+        };
         Ok(Self {
-            _path: path.to_path_buf(),
+            path: path.to_path_buf(),
+            data: Mutex::new(data),
         })
+    }
+
+    fn lock(&self) -> anyhow::Result<std::sync::MutexGuard<'_, Data>> {
+        self.data
+            .lock()
+            .map_err(|_| anyhow::anyhow!("ratmas store lock poisoned"))
+    }
+
+    fn persist(&self, data: &Data) -> anyhow::Result<()> {
+        if let Some(parent) = self.path.parent() {
+            if !parent.as_os_str().is_empty() {
+                std::fs::create_dir_all(parent)?;
+            }
+        }
+        let mut tmp = self.path.clone().into_os_string();
+        tmp.push(".tmp");
+        let tmp = PathBuf::from(tmp);
+        std::fs::write(&tmp, serde_json::to_vec_pretty(data)?)?;
+        std::fs::rename(&tmp, &self.path)?;
+        Ok(())
     }
 }
 
 impl RatmasStore for FileStore {
-    fn save_wishlist(&self, _year: i32, _user: UserId, _url: &str) -> anyhow::Result<()> {
-        Ok(())
+    fn save_wishlist(&self, year: i32, user: UserId, url: &str) -> anyhow::Result<()> {
+        let mut data = self.lock()?;
+        data.wishlists
+            .entry(year)
+            .or_default()
+            .insert(user.get(), url.to_string());
+        self.persist(&data)
     }
-    fn get_wishlist(&self, _year: i32, _user: UserId) -> anyhow::Result<Option<String>> {
-        Ok(None)
+    fn get_wishlist(&self, year: i32, user: UserId) -> anyhow::Result<Option<String>> {
+        let data = self.lock()?;
+        Ok(data
+            .wishlists
+            .get(&year)
+            .and_then(|m| m.get(&user.get()))
+            .cloned())
     }
-    fn registered(&self, _year: i32) -> anyhow::Result<Vec<UserId>> {
-        Ok(Vec::new())
+    fn registered(&self, year: i32) -> anyhow::Result<Vec<UserId>> {
+        let data = self.lock()?;
+        Ok(data
+            .wishlists
+            .get(&year)
+            .map(|m| m.keys().map(|&id| UserId::new(id)).collect())
+            .unwrap_or_default())
     }
-    fn has_assignments(&self, _year: i32) -> anyhow::Result<bool> {
-        Ok(false)
+    fn has_assignments(&self, year: i32) -> anyhow::Result<bool> {
+        Ok(self.lock()?.assignments.contains_key(&year))
     }
-    fn save_assignments(&self, _year: i32, _pairs: &[(UserId, UserId)]) -> anyhow::Result<()> {
-        Ok(())
+    fn save_assignments(&self, year: i32, pairs: &[(UserId, UserId)]) -> anyhow::Result<()> {
+        let mut data = self.lock()?;
+        data.assignments.insert(
+            year,
+            pairs.iter().map(|(g, r)| (g.get(), r.get())).collect(),
+        );
+        self.persist(&data)
     }
 }
 
