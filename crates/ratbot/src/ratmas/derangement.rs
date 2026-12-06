@@ -62,11 +62,10 @@ mod tests {
         for seed in 0..50u64 {
             let mut rng = StdRng::seed_from_u64(seed);
             let out = derange(&p, &mut rng).expect("ok");
-            seen.insert(
-                out.iter()
-                    .map(|a| (a.gifter, a.recipient))
-                    .collect::<Vec<_>>(),
-            );
+            // Sort by giver so we compare pairings, not output order.
+            let mut pairing: Vec<_> = out.iter().map(|a| (a.gifter, a.recipient)).collect();
+            pairing.sort_by_key(|(g, _)| *g);
+            seen.insert(pairing);
         }
         assert!(seen.len() > 1, "derangement is not random");
     }

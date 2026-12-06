@@ -205,6 +205,38 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn registered_user_who_lost_the_role_is_excluded() {
+        // Users 1..=4 registered, but user 4 is no longer in the members list.
+        let store = registered_store(4);
+        let dm = FakeDm::default();
+        let mut rng = StdRng::seed_from_u64(13);
+        run_assign(2026, &members(3), &store, &dm, &mut rng)
+            .await
+            .expect("ok");
+        let lost = UserId::new(4);
+        let pairs = store
+            .pairs
+            .lock()
+            .expect("lock")
+            .get(&2026)
+            .cloned()
+            .unwrap_or_default();
+        assert_eq!(pairs.len(), 3, "only role holders are paired");
+        assert!(
+            pairs.iter().all(|(g, r)| *g != lost && *r != lost),
+            "lost-role user must not appear in assignments"
+        );
+        let sent = dm.sent.lock().expect("lock");
+        assert_eq!(sent.len(), 3);
+        assert!(sent.iter().all(|(u, _)| *u != lost), "lost-role user DMed");
+        assert!(
+            sent.iter()
+                .all(|(_, t)| !t.contains("Member4Name") && !t.contains(&url(4))),
+            "lost-role user leaked into a DM as a recipient"
+        );
+    }
+
+    #[tokio::test]
     async fn fewer_than_two_registered_is_refused() {
         let store = registered_store(1);
         let dm = FakeDm::default();
@@ -261,6 +293,14 @@ mod tests {
                 !out.admin_summary.contains(&format!("Member{i}Name")),
                 "leaks a participant name"
             );
+            assert!(
+                !out.admin_summary.contains(&format!("<@{i}>")),
+                "success summary mentions user {i} as <@id>"
+            );
+            assert!(
+                !out.admin_summary.contains(&format!("<@!{i}>")),
+                "success summary mentions user {i} as <@!id>"
+            );
         }
     }
 
@@ -291,5 +331,14 @@ mod tests {
             "summary leaks the failed giver's recipient"
         );
         assert!(!out.admin_summary.contains(&url(recipient_of_2.get())));
+        let r = recipient_of_2.get();
+        assert!(
+            !out.admin_summary.contains(&format!("<@{r}>")),
+            "failure summary mentions the recipient as <@id>"
+        );
+        assert!(
+            !out.admin_summary.contains(&format!("<@!{r}>")),
+            "failure summary mentions the recipient as <@!id>"
+        );
     }
 }

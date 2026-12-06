@@ -3,6 +3,7 @@
 
 pub mod assign;
 pub mod derangement;
+pub mod interaction;
 pub mod permission;
 pub mod registry;
 pub mod year;

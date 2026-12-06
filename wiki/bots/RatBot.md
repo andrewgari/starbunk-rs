@@ -122,6 +122,6 @@ runtime). An admin assigns the role by hand; the bot never creates it.
 
 Token: `DISCORD_TOKEN`. Non-goals: budgets, exclusions, reroll, web UI.
 
-Test map: `ratmas::derangement` (property over many seeds), `ratmas::registry` (save/overwrite/
-restart), `ratmas::assign` (refusal, DMs, no-leak admin reply), `ratmas::permission`, `ratmas::year`.
+Test map: `ratmas::interaction` (offline interaction-boundary: start DMs role members a wishlist button, modal submit saves, assign replies ephemerally), `ratmas::derangement` (property over many seeds), `ratmas::registry` (save/overwrite/
+restart), `ratmas::assign` (refusal, DMs, lost-role exclusion, no-leak admin reply incl. `<@id>`/`<@!id>`), `ratmas::permission`, `ratmas::year`.
 E2E: `crates/e2e/suites/ratbot.json` (slash commands/DMs/modals are not drivable by the runner).

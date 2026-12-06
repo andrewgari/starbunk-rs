@@ -1,9 +1,9 @@
 {
-  "description": "RatBot Ratmas (role-based Secret Santa). The runner can only post plain webhook messages, so slash commands (/ratmas start, /ratmas assign), DM buttons and the wishlist modal cannot be driven live; those are covered by unit tests in crates/ratbot/src/ratmas/. Live cases only assert the bot does not react to Ratmas phrases in plain channel messages.",
+  "description": "RatBot Ratmas (role-based Secret Santa). The runner can only post plain webhook messages, so slash commands, DM buttons and the wishlist modal cannot be driven live. Live cases here only assert the bot does not react to Ratmas phrases in plain channel messages. Offline coverage is split in two: interaction-boundary tests (ratmas::interaction: /ratmas start DMs role members a wishlist button, modal submit saves, /ratmas assign replies ephemerally) and helper/unit tests (ratmas::derangement, registry, assign, permission, year). Neither is live Discord interaction coverage.",
   "not_covered": [
-    "/ratmas start (Manage Guild only), /ratmas assign: bots and webhooks cannot invoke application commands. Covered by ratmas::permission and ratmas::assign tests.",
-    "DM wishlist button + modal submit: needs a real user client. Covered by ratmas::registry tests.",
-    "ephemeral admin reply: invisible to the listener. Covered by ratmas::assign::admin_reply_reveals_no_pairing."
+    "Live /ratmas start and /ratmas assign: bots and webhooks cannot invoke application commands. Offline boundary tests: ratmas::interaction. Permission helper: ratmas::permission.",
+    "Live DM wishlist button + modal submit: needs a real user client. Offline boundary test: ratmas::interaction::modal_submit_saves_the_wishlist; persistence helper tests: ratmas::registry.",
+    "Live ephemeral admin reply: invisible to the listener. Offline: ratmas::interaction (ephemeral flag) and ratmas::assign::admin_reply_reveals_no_pairing (content)."
   ],
   "tests": [
     {
