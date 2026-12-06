@@ -3,6 +3,7 @@ pub mod assignment;
 pub mod bot;
 pub mod commands;
 pub mod interaction;
+pub mod ratmas;
 pub mod routing;
 pub mod store;
 

@@ -1,4 +1,10 @@
 {
+  "description": "RatBot Ratmas (role-based Secret Santa). The runner can only post plain webhook messages, so slash commands (/ratmas start, /ratmas assign), DM buttons and the wishlist modal cannot be driven live; those are covered by unit tests in crates/ratbot/src/ratmas/. Live cases only assert the bot does not react to Ratmas phrases in plain channel messages.",
+  "not_covered": [
+    "/ratmas start (Manage Guild only), /ratmas assign: bots and webhooks cannot invoke application commands. Covered by ratmas::permission and ratmas::assign tests.",
+    "DM wishlist button + modal submit: needs a real user client. Covered by ratmas::registry tests.",
+    "ephemeral admin reply: invisible to the listener. Covered by ratmas::assign::admin_reply_reveals_no_pairing."
+  ],
   "tests": [
     {
       "name": "RatBot ping response from human",
@@ -25,6 +31,27 @@
       "name": "RatBot ignores command with extra words",
       "sender": "human",
       "message": "please ping ratbot now",
+      "expect_no_response": true,
+      "timeout_ms": 2500
+    },
+    {
+      "name": "RatBot ignores plain 'ratmas start' text (slash command only)",
+      "sender": "human",
+      "message": "ratmas start",
+      "expect_no_response": true,
+      "timeout_ms": 2500
+    },
+    {
+      "name": "RatBot ignores plain 'ratmas assign' text (never reveals pairings in channel)",
+      "sender": "human",
+      "message": "ratmas assign",
+      "expect_no_response": true,
+      "timeout_ms": 2500
+    },
+    {
+      "name": "RatBot ignores a wishlist URL posted in a channel",
+      "sender": "human",
+      "message": "https://www.amazon.com/hz/wishlist/ls/ABC123",
       "expect_no_response": true,
       "timeout_ms": 2500
     }

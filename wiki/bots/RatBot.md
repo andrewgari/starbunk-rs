@@ -102,3 +102,26 @@ RatBot integrates with the OpenTelemetry and tracing pipeline. Logs and metrics 
 
 - [[../infrastructure/Architecture|Architecture]]
 - [[BlueBot|BlueBot]] — another bot in the same monorepo
+
+## Ratmas restart: role-based two-phase flow (in progress, TDD PR 1)
+
+> Status: tests + stubs only (`crates/ratbot/src/ratmas/`); implementation lands in PR 2.
+> This supersedes the reaction-based sign-up described above once implemented.
+
+**Participants** are guild members holding the role `ratmas-<current year>` (year computed at
+runtime). An admin assigns the role by hand; the bot never creates it.
+
+1. **Registry:** `/ratmas start` (Manage Guild) DMs every role member a button that opens a modal
+   asking for their Amazon wishlist URL. Submitting saves it keyed by (year, user id); resubmitting
+   overwrites. Storage is persistent (survives restart).
+2. **Assignment:** `/ratmas assign` (Manage Guild) computes a random derangement (N >= 2, no
+   self-gift, each gives once and receives once) over *registered* participants, persists it, and
+   DMs each giver their recipient's name and wishlist. Refused if assignments already exist for the
+   year. The admin's reply is ephemeral and never reveals a pairing; DM failures are listed (giver
+   only) in that summary without aborting.
+
+Token: `DISCORD_TOKEN`. Non-goals: budgets, exclusions, reroll, web UI.
+
+Test map: `ratmas::derangement` (property over many seeds), `ratmas::registry` (save/overwrite/
+restart), `ratmas::assign` (refusal, DMs, no-leak admin reply), `ratmas::permission`, `ratmas::year`.
+E2E: `crates/e2e/suites/ratbot.json` (slash commands/DMs/modals are not drivable by the runner).
