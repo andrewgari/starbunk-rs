@@ -269,10 +269,9 @@ async fn main() -> anyhow::Result<()> {
                 }
                 "ratbot" => {
                     tokio::spawn(async {
-                        let conn_str = std::env::var("DATABASE_URL").unwrap_or_else(|_| {
-                            "postgres://postgres:postgres@localhost:5432/starbunk".to_string()
-                        });
-                        if let Err(e) = ratbot::run(&conn_str).await {
+                        let data_path = std::env::var("RATMAS_DATA_PATH")
+                            .unwrap_or_else(|_| ratbot::DEFAULT_DATA_PATH.to_string());
+                        if let Err(e) = ratbot::run(std::path::Path::new(&data_path)).await {
                             tracing::error!("ratbot exited with error: {}", e);
                         }
                     });
