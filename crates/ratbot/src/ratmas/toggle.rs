@@ -61,18 +61,49 @@ pub trait RoleApi: Send + Sync {
 }
 
 pub fn custom_id(intent: Intent, year: i32) -> String {
-    let _ = (intent, year);
-    todo!("custom_id")
+    let prefix = match intent {
+        Intent::Toggle => "ratmas_toggle",
+        Intent::Leave => "ratmas_leave",
+        Intent::Rejoin => "ratmas_rejoin",
+    };
+    format!("{prefix}:{year}")
 }
 
 pub fn parse_custom_id(id: &str) -> Option<(Intent, i32)> {
-    let _ = id;
-    todo!("parse_custom_id")
+    let (prefix, year) = id.split_once(':')?;
+    let intent = match prefix {
+        "ratmas_toggle" => Intent::Toggle,
+        "ratmas_leave" => Intent::Leave,
+        "ratmas_rejoin" => Intent::Rejoin,
+        _ => return None,
+    };
+    Some((intent, year.parse().ok()?))
 }
 
 pub fn decide(intent: Intent, has_role: bool, phase: Phase) -> Decision {
-    let _ = (intent, has_role, phase);
-    todo!("decide")
+    let wants_leave = match intent {
+        Intent::Leave => true,
+        Intent::Rejoin => false,
+        Intent::Toggle => has_role,
+    };
+    if wants_leave {
+        if !has_role {
+            return Decision::AlreadyOut;
+        }
+        if phase.is_locked() {
+            return Decision::Say(copy::LOCKED);
+        }
+        return Decision::Remove;
+    }
+    // Joining: only while sign-ups are open.
+    if phase != Phase::SignupOpen {
+        return Decision::Say(copy::CLOSED);
+    }
+    if has_role {
+        Decision::AlreadyIn
+    } else {
+        Decision::Add
+    }
 }
 
 /// Run one toggle/leave/rejoin click end to end.
@@ -85,16 +116,55 @@ pub async fn handle(
     phase: Phase,
     api: &dyn RoleApi,
 ) -> Reply {
-    let _ = (
-        intent,
-        click_year,
-        current_year,
-        role_id,
-        has_role,
-        phase,
-        api,
-    );
-    todo!("handle")
+    let plain = |content: &str| Reply {
+        content: content.to_string(),
+        buttons: Vec::new(),
+    };
+    if click_year != current_year {
+        return plain(copy::ENDED);
+    }
+    let added = Reply {
+        content: copy::ADDED.to_string(),
+        buttons: vec![
+            Button {
+                custom_id: custom_id(Intent::Leave, click_year),
+                label: copy::BUTTON_LEAVE.to_string(),
+            },
+            Button {
+                custom_id: super::interaction::wishlist_custom_id(click_year),
+                label: copy::BUTTON_WISHLIST.to_string(),
+            },
+        ],
+    };
+    let removed = Reply {
+        content: copy::REMOVED.to_string(),
+        buttons: vec![Button {
+            custom_id: custom_id(Intent::Rejoin, click_year),
+            label: copy::BUTTON_REJOIN.to_string(),
+        }],
+    };
+    let (result, ok) = match decide(intent, has_role, phase) {
+        Decision::Say(text) => return plain(text),
+        Decision::AlreadyIn => return added,
+        Decision::AlreadyOut => return removed,
+        Decision::Add => (api.add_role().await, added),
+        Decision::Remove => (api.remove_role().await, removed),
+    };
+    match result {
+        Ok(()) => ok,
+        Err(e) => {
+            let diagnostics = api.diagnostics().await;
+            tracing::error!(
+                bot = "ratbot",
+                role_id,
+                year = click_year,
+                err = %e,
+                diagnostics = %diagnostics,
+                "ratmas role update failed"
+            );
+            plain(copy::ROLE_FAILED)
+        }
+    }
 }
 
 #[cfg(test)]

@@ -1,15 +1,16 @@
 //! Serenity glue: slash-command registration and `/ratmas` dispatch.
 
 use crate::interaction::{fetch_role_members, DiscordDm};
+use crate::ratmas::config::RatmasConfig;
+use crate::ratmas::copy;
 use crate::ratmas::interaction::{handle_assign_command, run_start, CommandReply};
 use crate::ratmas::permission::may_run_admin_command;
 use crate::ratmas::registry::RatmasStore;
-use crate::ratmas::year::current_year;
 use rand::SeedableRng;
 use serenity::all::{
-    Command, CommandInteraction, CommandOptionType, Context, CreateCommand, CreateCommandOption,
-    CreateInteractionResponse, CreateInteractionResponseMessage, EditInteractionResponse,
-    Permissions,
+    ButtonStyle, ChannelId, Command, CommandInteraction, CommandOptionType, Context,
+    CreateActionRow, CreateButton, CreateCommand, CreateCommandOption, CreateInteractionResponse,
+    CreateInteractionResponseMessage, CreateMessage, EditInteractionResponse, Permissions, RoleId,
 };
 use std::sync::Arc;
 
@@ -22,8 +23,13 @@ pub async fn register_commands(ctx: &Context) -> anyhow::Result<()> {
             .dm_permission(false)
             .add_option(CreateCommandOption::new(
                 CommandOptionType::SubCommand,
+                "post",
+                "Post the Ratmas sign-up message with the Join / Leave button",
+            ))
+            .add_option(CreateCommandOption::new(
+                CommandOptionType::SubCommand,
                 "start",
-                "DM every ratmas-<year> role holder a wishlist button",
+                "DM every @ratmas role holder a wishlist button",
             ))
             .add_option(CreateCommandOption::new(
                 CommandOptionType::SubCommand,
@@ -35,11 +41,12 @@ pub async fn register_commands(ctx: &Context) -> anyhow::Result<()> {
     Ok(())
 }
 
-#[tracing::instrument(skip(ctx, command, store), fields(user = %command.user.id))]
+#[tracing::instrument(skip(ctx, command, store, cfg), fields(user = %command.user.id))]
 pub async fn handle_ratmas_command(
     ctx: &Context,
     command: &CommandInteraction,
     store: Arc<dyn RatmasStore>,
+    cfg: &RatmasConfig,
 ) -> anyhow::Result<()> {
     // Always ephemeral: defer first, DM fan-out can exceed Discord's 3s window.
     command
@@ -51,7 +58,7 @@ pub async fn handle_ratmas_command(
         )
         .await?;
 
-    let reply = build_reply(ctx, command, store).await;
+    let reply = build_reply(ctx, command, store, cfg).await;
     command
         .edit_response(
             &ctx.http,
@@ -65,6 +72,7 @@ async fn build_reply(
     ctx: &Context,
     command: &CommandInteraction,
     store: Arc<dyn RatmasStore>,
+    cfg: &RatmasConfig,
 ) -> CommandReply {
     let denied = |msg: &str| CommandReply {
         content: msg.to_string(),
@@ -79,14 +87,15 @@ async fn build_reply(
     let Some(sub) = command.data.options.first().map(|o| o.name.as_str()) else {
         return denied("Unknown subcommand.");
     };
-    let year = current_year();
-    let members = match fetch_role_members(ctx, guild_id, year).await {
+    let year = cfg.year;
+    if sub == "post" {
+        return post_signup(ctx, cfg).await;
+    }
+    let members = match fetch_role_members(ctx, guild_id, RoleId::new(cfg.role_id)).await {
         Ok(m) => m,
         Err(e) => {
             tracing::error!(bot = "ratbot", year, err = %e, "failed to list role members");
-            return denied(&format!(
-                "Could not list members of the `ratmas-{year}` role: {e}"
-            ));
+            return denied(&format!("Could not list members of the @ratmas role: {e}"));
         }
     };
     let dm = DiscordDm::new(ctx.http.clone());
@@ -97,5 +106,51 @@ async fn build_reply(
             handle_assign_command(year, &members, store.as_ref(), &dm, &mut rng).await
         }
         _ => denied("Unknown subcommand."),
+    }
+}
+
+/// `/ratmas post`: manual signup post with the single toggle button.
+async fn post_signup(ctx: &Context, cfg: &RatmasConfig) -> CommandReply {
+    let content = format!(
+        "{}\n{}",
+        copy::SIGNUP_LINE,
+        copy::signup_count(
+            crate::interaction::fetch_role_members(
+                ctx,
+                serenity::all::GuildId::new(cfg.guild_id),
+                RoleId::new(cfg.role_id)
+            )
+            .await
+            .map(|m| m.len())
+            .unwrap_or(0)
+        )
+    );
+    let button = CreateButton::new(crate::ratmas::toggle::custom_id(
+        crate::ratmas::toggle::Intent::Toggle,
+        cfg.year,
+    ))
+    .label(copy::BUTTON_TOGGLE)
+    .style(ButtonStyle::Primary);
+    let msg = CreateMessage::new()
+        .content(content)
+        .components(vec![CreateActionRow::Buttons(vec![button])]);
+    match ChannelId::new(cfg.signup_channel_id)
+        .send_message(&ctx.http, msg)
+        .await
+    {
+        Ok(_) => CommandReply {
+            content: format!(
+                "Posted the sign-up message in <#{}>.",
+                cfg.signup_channel_id
+            ),
+            ephemeral: true,
+        },
+        Err(e) => {
+            tracing::error!(bot = "ratbot", err = %e, "failed to post signup message");
+            CommandReply {
+                content: format!("Could not post the sign-up message: {e}"),
+                ephemeral: true,
+            }
+        }
     }
 }

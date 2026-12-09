@@ -1,5 +1,6 @@
 use crate::commands::{handle_ratmas_command, register_commands};
 use crate::interaction::{handle_component_interaction, handle_modal_interaction};
+use crate::ratmas::config::RatmasConfig;
 use crate::ratmas::registry::RatmasStore;
 use async_trait::async_trait;
 use serenity::all::{Context, EventHandler, Interaction, Ready};
@@ -8,6 +9,7 @@ use std::sync::Arc;
 #[derive(Debug)]
 pub struct RatBotHandler {
     store: Arc<dyn RatmasStore>,
+    cfg: Arc<RatmasConfig>,
 }
 
 impl std::fmt::Debug for dyn RatmasStore {
@@ -17,8 +19,8 @@ impl std::fmt::Debug for dyn RatmasStore {
 }
 
 impl RatBotHandler {
-    pub fn new(store: Arc<dyn RatmasStore>) -> Self {
-        Self { store }
+    pub fn new(store: Arc<dyn RatmasStore>, cfg: Arc<RatmasConfig>) -> Self {
+        Self { store, cfg }
     }
 }
 
@@ -34,9 +36,11 @@ impl EventHandler for RatBotHandler {
     async fn interaction_create(&self, ctx: Context, interaction: Interaction) {
         let result = match interaction {
             Interaction::Command(c) if c.data.name == "ratmas" => {
-                handle_ratmas_command(&ctx, &c, self.store.clone()).await
+                handle_ratmas_command(&ctx, &c, self.store.clone(), &self.cfg).await
             }
-            Interaction::Component(c) => handle_component_interaction(&ctx, &c).await,
+            Interaction::Component(c) => {
+                handle_component_interaction(&ctx, &c, self.store.clone(), &self.cfg).await
+            }
             Interaction::Modal(m) => handle_modal_interaction(&ctx, &m, self.store.clone()).await,
             _ => Ok(()),
         };

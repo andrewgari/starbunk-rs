@@ -3,7 +3,6 @@ use super::registry::RatmasStore;
 use async_trait::async_trait;
 use rand::Rng;
 use serenity::all::UserId;
-use std::collections::HashSet;
 
 /// A guild member eligible for Ratmas (holds the `ratmas-<year>` role).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,7 +15,7 @@ pub struct Member {
 pub enum AssignError {
     /// Assignments already exist for this year.
     AlreadyAssigned,
-    /// Fewer than two registered participants.
+    /// Fewer than two participants.
     NotEnoughParticipants,
     Store(String),
 }
@@ -46,16 +45,8 @@ pub async fn run_assign<R: Rng + Send>(
     if store.has_assignments(year).map_err(store_err)? {
         return Err(AssignError::AlreadyAssigned);
     }
-    let registered: HashSet<UserId> = store
-        .registered(year)
-        .map_err(store_err)?
-        .into_iter()
-        .collect();
-    // Only registered users who still hold the role take part.
-    let mut eligible: Vec<&Member> = members
-        .iter()
-        .filter(|m| registered.contains(&m.id))
-        .collect();
+    // Draw = every role holder passed in (wishlist optional).
+    let mut eligible: Vec<&Member> = members.iter().collect();
     eligible.sort_by_key(|m| m.id);
     eligible.dedup_by_key(|m| m.id);
     if eligible.len() < 2 {
@@ -267,25 +258,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn only_registered_members_take_part() {
-        let store = registered_store(3); // members 4 and 5 never registered
-        let dm = FakeDm::default();
-        let mut rng = StdRng::seed_from_u64(9);
-        run_assign(2026, &members(5), &store, &dm, &mut rng)
-            .await
-            .expect("ok");
-        let pairs = store
-            .pairs
-            .lock()
-            .expect("lock")
-            .get(&2026)
-            .cloned()
-            .unwrap_or_default();
-        assert_eq!(pairs.len(), 3);
-        assert!(pairs.iter().all(|(g, r)| g.get() <= 3 && r.get() <= 3));
-    }
-
-    #[tokio::test]
     async fn registered_user_who_lost_the_role_is_excluded() {
         // Users 1..=4 registered, but user 4 is no longer in the members list.
         let store = registered_store(4);
@@ -323,7 +295,7 @@ mod tests {
         let dm = FakeDm::default();
         let mut rng = StdRng::seed_from_u64(1);
         assert_eq!(
-            run_assign(2026, &members(3), &store, &dm, &mut rng).await,
+            run_assign(2026, &members(1), &store, &dm, &mut rng).await,
             Err(AssignError::NotEnoughParticipants)
         );
     }

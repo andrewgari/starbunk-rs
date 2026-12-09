@@ -21,17 +21,38 @@ pub struct RatmasConfig {
 impl RatmasConfig {
     /// Parse and validate YAML text.
     pub fn parse(text: &str) -> anyhow::Result<Self> {
-        todo!("parse {text}")
+        let cfg: Self = serde_yaml::from_str(text)?;
+        cfg.validate()?;
+        Ok(cfg)
     }
 
     /// Read, parse and validate the file at `path`.
     pub fn load(path: &Path) -> anyhow::Result<Self> {
-        todo!("load {path:?}")
+        let text = std::fs::read_to_string(path)
+            .map_err(|e| anyhow::anyhow!("reading ratmas config {}: {e}", path.display()))?;
+        Self::parse(&text)
     }
 
     /// Reject zero ids and an empty timezone.
     pub fn validate(&self) -> anyhow::Result<()> {
-        todo!("validate")
+        let required = [
+            ("guild_id", self.guild_id),
+            ("role_id", self.role_id),
+            ("signup_channel_id", self.signup_channel_id),
+            ("mod_channel_id", self.mod_channel_id),
+        ];
+        for (name, id) in required {
+            if id == 0 {
+                anyhow::bail!("ratmas config: {name} must be a non-zero id");
+            }
+        }
+        if self.event_category_id == Some(0) {
+            anyhow::bail!("ratmas config: event_category_id must be non-zero or null");
+        }
+        if self.timezone.trim().is_empty() {
+            anyhow::bail!("ratmas config: timezone must not be empty");
+        }
+        Ok(())
     }
 }
 
