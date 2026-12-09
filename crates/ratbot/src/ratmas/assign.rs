@@ -192,6 +192,25 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn role_holder_without_wishlist_is_still_drawn() {
+        let store = registered_store(2); // members 3..=5 have no wishlist
+        let dm = FakeDm::default();
+        let mut rng = StdRng::seed_from_u64(21);
+        run_assign(2026, &members(5), &store, &dm, &mut rng)
+            .await
+            .expect("ok");
+        let pairs = store
+            .pairs
+            .lock()
+            .expect("lock")
+            .get(&2026)
+            .cloned()
+            .unwrap_or_default();
+        assert_eq!(pairs.len(), 5, "draw = all role holders, wishlist optional");
+        assert_eq!(dm.sent.lock().expect("lock").len(), 5);
+    }
+
+    #[tokio::test]
     async fn assign_persists_a_valid_derangement() {
         let store = registered_store(5);
         let dm = FakeDm::default();
