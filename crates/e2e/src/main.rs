@@ -271,7 +271,15 @@ async fn main() -> anyhow::Result<()> {
                     tokio::spawn(async {
                         let data_path = std::env::var("RATMAS_DATA_PATH")
                             .unwrap_or_else(|_| ratbot::DEFAULT_DATA_PATH.to_string());
-                        if let Err(e) = ratbot::run(std::path::Path::new(&data_path)).await {
+                        let cfg_path = std::env::var("RATMAS_CONFIG_PATH").unwrap_or_else(|_| {
+                            ratbot::ratmas::config::DEFAULT_CONFIG_PATH.to_string()
+                        });
+                        if let Err(e) = ratbot::run(
+                            std::path::Path::new(&data_path),
+                            std::path::Path::new(&cfg_path),
+                        )
+                        .await
+                        {
                             tracing::error!("ratbot exited with error: {}", e);
                         }
                     });
