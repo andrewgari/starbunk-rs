@@ -3384,6 +3384,8 @@ dependencies = [
  "async-trait",
  "chrono",
  "rand 0.8.6",
+ "serde",
+ "serde_json",
  "serenity",
  "sqlx",
  "starbunk",

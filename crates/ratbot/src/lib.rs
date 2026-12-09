@@ -3,13 +3,20 @@ pub mod assignment;
 pub mod bot;
 pub mod commands;
 pub mod interaction;
+pub mod ratmas;
 pub mod routing;
-pub mod store;
 
-pub async fn run(conn_str: &str) -> anyhow::Result<()> {
-    let store = std::sync::Arc::new(store::PgStore::new(conn_str).await?);
+use std::path::Path;
+use std::sync::Arc;
+
+/// Default location of the Ratmas data file (override with `RATMAS_DATA_PATH`).
+pub const DEFAULT_DATA_PATH: &str = "data/ratmas.json";
+
+pub async fn run(data_path: &Path) -> anyhow::Result<()> {
+    let store = Arc::new(ratmas::FileStore::open(data_path)?);
     let handler = bot::RatBotHandler::new(store);
-    let intents =
-        starbunk::utils::default_intents() | serenity::all::GatewayIntents::DIRECT_MESSAGES;
+    // Slash commands, buttons and modals need no privileged message intents;
+    // member listing is REST (requires the Server Members intent enabled in the portal).
+    let intents = serenity::all::GatewayIntents::GUILDS;
     starbunk::utils::run_bot("RatBot", intents, handler).await
 }

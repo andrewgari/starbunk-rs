@@ -1,232 +1,168 @@
-use crate::routing::{route_message, RouteError, RouteTarget};
-use crate::store::Store;
+//! Serenity glue: Discord-backed DM senders, role-member lookup, and the
+//! wishlist button/modal handlers.
+
+use crate::ratmas::assign::{DmSender, Member};
+use crate::ratmas::interaction::{
+    handle_modal_submit, parse_wishlist_custom_id, PromptSender, WishlistPrompt,
+};
+use crate::ratmas::registry::RatmasStore;
+use crate::ratmas::year::role_name;
+use async_trait::async_trait;
 use serenity::all::{
-    ComponentInteraction, Context, CreateActionRow, CreateButton, CreateInteractionResponse,
-    CreateInteractionResponseMessage, CreateMessage, Message,
+    ActionRowComponent, ButtonStyle, ComponentInteraction, Context, CreateActionRow, CreateButton,
+    CreateInputText, CreateInteractionResponse, CreateInteractionResponseMessage, CreateMessage,
+    CreateModal, GuildId, Http, InputTextStyle, ModalInteraction, UserId,
 };
 use std::sync::Arc;
 
-pub async fn handle_dm_message(
-    ctx: &Context,
-    msg: &Message,
-    store: Arc<dyn Store>,
-) -> anyhow::Result<()> {
-    if msg.author.bot {
-        return Ok(());
+/// Sends DMs (plain text and wishlist prompts) over the Discord HTTP API.
+#[derive(Debug, Clone)]
+pub struct DiscordDm {
+    http: Arc<Http>,
+}
+
+impl DiscordDm {
+    pub fn new(http: Arc<Http>) -> Self {
+        Self { http }
     }
 
-    // Only present the prompt if they are in at least one active ring.
-    let guilds = store.get_active_guilds_for_user(msg.author.id).await?;
-    if guilds.is_empty() {
-        return Ok(());
+    async fn send(&self, user: UserId, msg: CreateMessage) -> Result<(), String> {
+        let channel = user
+            .create_dm_channel(&self.http)
+            .await
+            .map_err(|e| e.to_string())?;
+        channel
+            .id
+            .send_message(&self.http, msg)
+            .await
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     }
+}
 
-    let buttons = vec![CreateActionRow::Buttons(vec![
-        CreateButton::new("send_giftee")
-            .label("🎁 Send to your Giftee")
-            .style(serenity::all::ButtonStyle::Primary),
-        CreateButton::new("send_rat")
-            .label("🐀 Send to your SecretRat")
-            .style(serenity::all::ButtonStyle::Secondary),
-        CreateButton::new("cancel_dm")
-            .label("❌ Cancel")
-            .style(serenity::all::ButtonStyle::Danger),
-    ])];
+#[async_trait]
+impl DmSender for DiscordDm {
+    async fn send_dm(&self, user: UserId, text: &str) -> Result<(), String> {
+        self.send(user, CreateMessage::new().content(text)).await
+    }
+}
 
-    msg.channel_id
-        .send_message(
-            &ctx.http,
+#[async_trait]
+impl PromptSender for DiscordDm {
+    async fn send_prompt(&self, user: UserId, prompt: &WishlistPrompt) -> Result<(), String> {
+        let button = CreateButton::new(prompt.button_custom_id.clone())
+            .label("🎁 Submit my wishlist")
+            .style(ButtonStyle::Primary);
+        self.send(
+            user,
             CreateMessage::new()
-                .reference_message(msg)
-                .content("Where would you like to send this message?")
-                .components(buttons),
+                .content(&prompt.text)
+                .components(vec![CreateActionRow::Buttons(vec![button])]),
         )
-        .await?;
+        .await
+    }
+}
 
+/// All non-bot guild members holding the `ratmas-<year>` role.
+pub async fn fetch_role_members(
+    ctx: &Context,
+    guild_id: GuildId,
+    year: i32,
+) -> anyhow::Result<Vec<Member>> {
+    let wanted = role_name(year);
+    let roles = guild_id.roles(&ctx.http).await?;
+    let Some(role_id) = roles
+        .values()
+        .find(|r| r.name.eq_ignore_ascii_case(&wanted))
+        .map(|r| r.id)
+    else {
+        return Ok(Vec::new());
+    };
+    let mut out = Vec::new();
+    let mut after: Option<UserId> = None;
+    loop {
+        let page = guild_id.members(&ctx.http, Some(1000), after).await?;
+        let Some(last) = page.last().map(|m| m.user.id) else {
+            break;
+        };
+        let full = page.len() == 1000;
+        out.extend(
+            page.into_iter()
+                .filter(|m| !m.user.bot && m.roles.contains(&role_id))
+                .map(|m| Member {
+                    name: m.display_name().to_string(),
+                    id: m.user.id,
+                }),
+        );
+        if !full {
+            break;
+        }
+        after = Some(last);
+    }
+    Ok(out)
+}
+
+/// Wishlist button pressed in a DM: open the modal.
+#[tracing::instrument(skip(ctx, component), fields(user = %component.user.id))]
+pub async fn handle_component_interaction(
+    ctx: &Context,
+    component: &ComponentInteraction,
+) -> anyhow::Result<()> {
+    let id = component.data.custom_id.as_str();
+    if parse_wishlist_custom_id(id).is_none() {
+        return Ok(());
+    }
+    let modal =
+        CreateModal::new(id, "Ratmas wishlist").components(vec![CreateActionRow::InputText(
+            CreateInputText::new(InputTextStyle::Short, "Amazon wishlist URL", "url")
+                .placeholder("https://www.amazon.com/hz/wishlist/ls/...")
+                .required(true),
+        )]);
+    component
+        .create_response(&ctx.http, CreateInteractionResponse::Modal(modal))
+        .await?;
     Ok(())
 }
 
-pub async fn handle_component_interaction(
+/// Wishlist modal submitted: save and confirm.
+#[tracing::instrument(skip(ctx, modal, store), fields(user = %modal.user.id))]
+pub async fn handle_modal_interaction(
     ctx: &Context,
-    interaction: &ComponentInteraction,
-    store: Arc<dyn Store>,
+    modal: &ModalInteraction,
+    store: Arc<dyn RatmasStore>,
 ) -> anyhow::Result<()> {
-    let custom_id = interaction.data.custom_id.as_str();
-
-    if custom_id == "cancel_dm" {
-        interaction
-            .create_response(
-                &ctx.http,
-                CreateInteractionResponse::UpdateMessage(
-                    CreateInteractionResponseMessage::new()
-                        .content("Canceled.")
-                        .components(vec![]),
-                ),
-            )
-            .await?;
+    let Some(year) = parse_wishlist_custom_id(&modal.data.custom_id) else {
         return Ok(());
-    }
-
-    let target_type = match custom_id {
-        "send_giftee" => RouteTarget::Giftee,
-        "send_rat" => RouteTarget::SecretRat,
-        _ => return Ok(()),
     };
-
-    // We need the original message text.
-    // The interaction is on the bot's prompt message.
-    // The prompt message replied to the user's message.
-    let prompt_msg = &interaction.message;
-    let original_msg_id = match &prompt_msg.message_reference {
-        Some(rf) => match rf.message_id {
-            Some(id) => id,
-            None => {
-                interaction
-                    .create_response(
-                        &ctx.http,
-                        CreateInteractionResponse::UpdateMessage(
-                            CreateInteractionResponseMessage::new()
-                                .content("Error: Could not find original message ID.")
-                                .components(vec![]),
-                        ),
-                    )
-                    .await?;
-                return Ok(());
+    let url = modal
+        .data
+        .components
+        .iter()
+        .flat_map(|row| row.components.iter())
+        .find_map(|c| match c {
+            ActionRowComponent::InputText(t) if t.custom_id == "url" => t.value.clone(),
+            _ => None,
+        })
+        .unwrap_or_default();
+    let reply = match handle_modal_submit(year, modal.user.id, &url, store.as_ref()) {
+        Ok(r) => r,
+        Err(e) => {
+            tracing::error!(bot = "ratbot", year, err = %e, "saving wishlist failed");
+            crate::ratmas::interaction::CommandReply {
+                content: "Something went wrong saving your wishlist; please try again.".into(),
+                ephemeral: true,
             }
-        },
-        None => {
-            interaction
-                .create_response(
-                    &ctx.http,
-                    CreateInteractionResponse::UpdateMessage(
-                        CreateInteractionResponseMessage::new()
-                            .content("Error: Could not find original message.")
-                            .components(vec![]),
-                    ),
-                )
-                .await?;
-            return Ok(());
         }
     };
-
-    let original_msg = match ctx
-        .http
-        .get_message(interaction.channel_id, original_msg_id)
-        .await
-    {
-        Ok(msg) => msg,
-        Err(_) => {
-            interaction
-                .create_response(
-                    &ctx.http,
-                    CreateInteractionResponse::UpdateMessage(
-                        CreateInteractionResponseMessage::new()
-                            .content("Error: Could not read original message (it may have been deleted).")
-                            .components(vec![]),
-                    ),
-                )
-                .await?;
-            return Ok(());
-        }
-    };
-
-    // We need to find which guild's Ratmas the user is participating in.
-    // For this, we'll need to do a DB query to find the assignment for this user.
-    // To avoid complex DB schema updates right now, we can just fetch all assignments
-    // and find the first one that matches the user.
-    // Wait, we don't have a `get_all_assignments` method in Store yet.
-    // Let's assume a single guild for the bot's deployment or we can add
-    // a method to store to find the user's active assignments.
-
-    // For now, let's add `get_assignments_for_user` to the store.
-    // We will do a generic query via pool here if needed, or update Store trait.
-    // To keep it clean, let's assume we update the Store trait to include `find_user_guilds`.
-    let guilds = store
-        .get_active_guilds_for_user(original_msg.author.id)
+    modal
+        .create_response(
+            &ctx.http,
+            CreateInteractionResponse::Message(
+                CreateInteractionResponseMessage::new()
+                    .content(reply.content)
+                    .ephemeral(reply.ephemeral),
+            ),
+        )
         .await?;
-    if guilds.is_empty() {
-        interaction
-            .create_response(
-                &ctx.http,
-                CreateInteractionResponse::UpdateMessage(
-                    CreateInteractionResponseMessage::new()
-                        .content("You are not participating in any active Ratmas events.")
-                        .components(vec![]),
-                ),
-            )
-            .await?;
-        return Ok(());
-    }
-
-    let guild_id = guilds[0]; // Just pick the first active one for now.
-    let assignments = store.get_assignments(guild_id).await?;
-
-    match route_message(original_msg.author.id, target_type, &assignments) {
-        Ok(target_user_id) => {
-            if let Ok(target_user) = target_user_id.to_user(&ctx.http).await {
-                if let Ok(dm) = target_user.create_dm_channel(&ctx.http).await {
-                    let prefix = if custom_id == "send_giftee" {
-                        "[Anonymous Message from your SecretRat] 🐀:"
-                    } else {
-                        "[Anonymous Message from your Giftee] 🎁:"
-                    };
-
-                    let sent_msg = format!("{}\n\n{}", prefix, original_msg.content);
-                    if dm
-                        .send_message(&ctx.http, CreateMessage::new().content(sent_msg))
-                        .await
-                        .is_ok()
-                    {
-                        interaction
-                            .create_response(
-                                &ctx.http,
-                                CreateInteractionResponse::UpdateMessage(
-                                    CreateInteractionResponseMessage::new()
-                                        .content("Message sent successfully!")
-                                        .components(vec![]),
-                                ),
-                            )
-                            .await?;
-                        return Ok(());
-                    }
-                }
-            }
-            interaction
-                .create_response(
-                    &ctx.http,
-                    CreateInteractionResponse::UpdateMessage(
-                        CreateInteractionResponseMessage::new()
-                            .content("Failed to send message to the target user.")
-                            .components(vec![]),
-                    ),
-                )
-                .await?;
-        }
-        Err(RouteError::UserNotParticipating) => {
-            interaction
-                .create_response(
-                    &ctx.http,
-                    CreateInteractionResponse::UpdateMessage(
-                        CreateInteractionResponseMessage::new()
-                            .content("You are not participating in this Ratmas event.")
-                            .components(vec![]),
-                    ),
-                )
-                .await?;
-        }
-        Err(RouteError::AssignmentNotFound) => {
-            interaction
-                .create_response(
-                    &ctx.http,
-                    CreateInteractionResponse::UpdateMessage(
-                        CreateInteractionResponseMessage::new()
-                            .content("Could not find your assignment route.")
-                            .components(vec![]),
-                    ),
-                )
-                .await?;
-        }
-    }
-
     Ok(())
 }

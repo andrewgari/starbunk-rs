@@ -1,4 +1,10 @@
 {
+  "description": "RatBot Ratmas (role-based Secret Santa). The runner can only post plain webhook messages, so slash commands, DM buttons and the wishlist modal cannot be driven live. Live cases here only assert the bot does not react to Ratmas phrases in plain channel messages. Offline coverage is split in two: interaction-boundary tests (ratmas::interaction: /ratmas start DMs role members a wishlist button, modal submit saves, /ratmas assign replies ephemerally) and helper/unit tests (ratmas::derangement, registry, assign, permission, year). Neither is live Discord interaction coverage.",
+  "not_covered": [
+    "Live /ratmas start and /ratmas assign: bots and webhooks cannot invoke application commands. Offline boundary tests: ratmas::interaction. Permission helper: ratmas::permission.",
+    "Live DM wishlist button + modal submit: needs a real user client. Offline boundary test: ratmas::interaction::modal_submit_saves_the_wishlist; persistence helper tests: ratmas::registry.",
+    "Live ephemeral admin reply: invisible to the listener. Offline: ratmas::interaction (ephemeral flag) and ratmas::assign::admin_reply_reveals_no_pairing (content)."
+  ],
   "tests": [
     {
       "name": "RatBot ping response from human",
@@ -25,6 +31,27 @@
       "name": "RatBot ignores command with extra words",
       "sender": "human",
       "message": "please ping ratbot now",
+      "expect_no_response": true,
+      "timeout_ms": 2500
+    },
+    {
+      "name": "RatBot ignores plain 'ratmas start' text (slash command only)",
+      "sender": "human",
+      "message": "ratmas start",
+      "expect_no_response": true,
+      "timeout_ms": 2500
+    },
+    {
+      "name": "RatBot ignores plain 'ratmas assign' text (never reveals pairings in channel)",
+      "sender": "human",
+      "message": "ratmas assign",
+      "expect_no_response": true,
+      "timeout_ms": 2500
+    },
+    {
+      "name": "RatBot ignores a wishlist URL posted in a channel",
+      "sender": "human",
+      "message": "https://www.amazon.com/hz/wishlist/ls/ABC123",
       "expect_no_response": true,
       "timeout_ms": 2500
     }
