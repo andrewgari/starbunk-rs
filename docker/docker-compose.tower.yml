@@ -260,6 +260,11 @@ services:
       - VERBOSE=${VERBOSE:-false}
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       - DATABASE_URL=postgresql://${POSTGRES_USER:-starbunk}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-starbunk_memory}
+      - RATMAS_DATA_PATH=/app/data/ratmas.json
+      - RATMAS_CONFIG_PATH=/app/config/ratmas.yml
+    volumes:
+      - starbunk-ratbot-data:/app/data
+      - /mnt/config/appdata/starbunk/config/ratmas.yml:/app/config/ratmas.yml:ro
     logging:
       driver: "json-file"
       options:
@@ -312,6 +317,7 @@ services:
 
 volumes:
   starbunk-pgdata:
+  starbunk-ratbot-data:
   starbunk-loki-data:
   starbunk-tempo-data:
   starbunk-prometheus-data:

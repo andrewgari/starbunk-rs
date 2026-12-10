@@ -125,3 +125,12 @@ Token: `DISCORD_TOKEN`. Non-goals: budgets, exclusions, reroll, web UI.
 Test map: `ratmas::interaction` (offline interaction-boundary: start DMs role members a wishlist button, modal submit saves, assign replies ephemerally), `ratmas::derangement` (property over many seeds), `ratmas::registry` (save/overwrite/
 restart), `ratmas::assign` (refusal, DMs, lost-role exclusion, no-leak admin reply incl. `<@id>`/`<@!id>`), `ratmas::permission`, `ratmas::year`.
 E2E: `crates/e2e/suites/ratbot.json` (slash commands/DMs/modals are not drivable by the runner).
+
+## Ratmas R2: permanent @ratmas role + toggle
+
+- Participation = holding the permanent `@ratmas` role (`role_id` in `config/ratmas.yml`; path via `RATMAS_CONFIG_PATH`). Config holds ids only (`year`, `timezone`, `guild_id`, `role_id`, `signup_channel_id`, `mod_channel_id`, `event_category_id`); the bot refuses to start on zero ids. The shipped example has zero ids.
+- `/ratmas post` posts the signup message with one button `ratmas_toggle:<year>`. The ephemeral reply carries `ratmas_leave:<year>` / `ratmas_rejoin:<year>` and the wishlist button on the "in" reply. Decision uses `interaction.member.roles`; leave/rejoin are idempotent; a stale-year id replies "This Ratmas has ended."; role API failure replies `ROLE_FAILED` and logs ERROR with role id and bot/role positions.
+- Lockout: until the scheduler lands (R3), `Assigned` is derived from "assignments exist"; the toggle refuses removal then.
+- `/ratmas assign` draws every role holder; wishlist is optional.
+- Strings live in `crates/ratbot/src/ratmas/copy.rs`.
+- Deploy: named volume `starbunk-ratbot-data:/app/data`, `RATMAS_DATA_PATH=/app/data/ratmas.json`, config mounted read-only at `/app/config/ratmas.yml`.

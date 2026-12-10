@@ -3,7 +3,6 @@
 
 use super::assign::{run_assign, AssignError, DmSender, Member};
 use super::registry::RatmasStore;
-use super::year::role_name;
 use async_trait::async_trait;
 use rand::Rng;
 use serenity::all::UserId;
@@ -52,10 +51,10 @@ impl CommandReply {
 
 /// `/ratmas start`: DM every member holding `ratmas-<year>` a wishlist button.
 pub async fn run_start(year: i32, members: &[Member], sender: &dyn PromptSender) -> CommandReply {
-    let role = role_name(year);
+    let role = "@ratmas";
     if members.is_empty() {
         return CommandReply::ephemeral(format!(
-            "No members hold the `{role}` role. Assign it first, then run `/ratmas start` again."
+            "No members hold the `{role}` role. Ask people to join first, then run `/ratmas start` again."
         ));
     }
     let prompt = WishlistPrompt {
@@ -223,7 +222,7 @@ mod tests {
         assert_eq!(sent.len(), 3, "one prompt per role member");
         for (i, (user, prompt)) in sent.iter().enumerate() {
             assert_eq!(user.get(), i as u64 + 1);
-            assert!(prompt.text.contains("ratmas-2026"), "{}", prompt.text);
+            assert!(prompt.text.contains("@ratmas"), "{}", prompt.text);
             assert!(!prompt.button_custom_id.is_empty(), "wishlist button");
         }
     }

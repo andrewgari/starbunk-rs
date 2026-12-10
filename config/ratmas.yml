@@ -1,0 +1,9 @@
+# Ratmas bot config (ids only). Mounted read-only at /app/config/ratmas.yml.
+# Every id must be non-zero or the bot refuses to start.
+year: 2026
+timezone: America/New_York
+guild_id: 0
+role_id: 0                 # permanent @ratmas role
+signup_channel_id: 0       # where `/ratmas post` puts the signup message
+mod_channel_id: 0          # admin summaries
+event_category_id: null    # optional parent category for ratmas-YYYY (R4)

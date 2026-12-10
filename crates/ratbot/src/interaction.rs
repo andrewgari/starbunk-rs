@@ -2,16 +2,19 @@
 //! wishlist button/modal handlers.
 
 use crate::ratmas::assign::{DmSender, Member};
+use crate::ratmas::config::RatmasConfig;
+use crate::ratmas::copy;
 use crate::ratmas::interaction::{
     handle_modal_submit, parse_wishlist_custom_id, PromptSender, WishlistPrompt,
 };
 use crate::ratmas::registry::RatmasStore;
-use crate::ratmas::year::role_name;
+use crate::ratmas::toggle::{self, Intent, Phase, RoleApi};
 use async_trait::async_trait;
 use serenity::all::{
     ActionRowComponent, ButtonStyle, ComponentInteraction, Context, CreateActionRow, CreateButton,
     CreateInputText, CreateInteractionResponse, CreateInteractionResponseMessage, CreateMessage,
-    CreateModal, GuildId, Http, InputTextStyle, ModalInteraction, UserId,
+    CreateModal, EditInteractionResponse, GuildId, Http, InputTextStyle, ModalInteraction, RoleId,
+    UserId,
 };
 use std::sync::Arc;
 
@@ -63,21 +66,12 @@ impl PromptSender for DiscordDm {
     }
 }
 
-/// All non-bot guild members holding the `ratmas-<year>` role.
+/// All non-bot guild members holding the permanent `@ratmas` role (`role_id`).
 pub async fn fetch_role_members(
     ctx: &Context,
     guild_id: GuildId,
-    year: i32,
+    role_id: RoleId,
 ) -> anyhow::Result<Vec<Member>> {
-    let wanted = role_name(year);
-    let roles = guild_id.roles(&ctx.http).await?;
-    let Some(role_id) = roles
-        .values()
-        .find(|r| r.name.eq_ignore_ascii_case(&wanted))
-        .map(|r| r.id)
-    else {
-        return Ok(Vec::new());
-    };
     let mut out = Vec::new();
     let mut after: Option<UserId> = None;
     loop {
@@ -102,13 +96,128 @@ pub async fn fetch_role_members(
     Ok(out)
 }
 
+struct DiscordRoles<'a> {
+    ctx: &'a Context,
+    guild: GuildId,
+    user: UserId,
+    role: RoleId,
+}
+
+#[async_trait]
+impl RoleApi for DiscordRoles<'_> {
+    async fn add_role(&self) -> Result<(), String> {
+        self.ctx
+            .http
+            .add_member_role(self.guild, self.user, self.role, Some("ratmas toggle"))
+            .await
+            .map_err(|e| e.to_string())
+    }
+    async fn remove_role(&self) -> Result<(), String> {
+        self.ctx
+            .http
+            .remove_member_role(self.guild, self.user, self.role, Some("ratmas toggle"))
+            .await
+            .map_err(|e| e.to_string())
+    }
+    async fn diagnostics(&self) -> String {
+        let me = self.ctx.cache.current_user().id;
+        let roles = self.guild.roles(&self.ctx.http).await.ok();
+        let Some(roles) = roles else {
+            return "roles unavailable".into();
+        };
+        let Ok(member) = self.guild.member(&self.ctx.http, me).await else {
+            return "bot member unavailable".into();
+        };
+        let top = member
+            .roles
+            .iter()
+            .filter_map(|r| roles.get(r))
+            .map(|r| r.position)
+            .max();
+        let target = roles.get(&self.role).map(|r| r.position);
+        format!("bot_top_role_position={top:?} ratmas_role_position={target:?}")
+    }
+}
+
+/// Toggle / leave / rejoin button pressed on the signup post or an ephemeral reply.
+async fn handle_role_button(
+    ctx: &Context,
+    component: &ComponentInteraction,
+    store: &dyn RatmasStore,
+    cfg: &RatmasConfig,
+    intent: Intent,
+    year: i32,
+) -> anyhow::Result<()> {
+    component
+        .create_response(
+            &ctx.http,
+            CreateInteractionResponse::Defer(
+                CreateInteractionResponseMessage::new().ephemeral(true),
+            ),
+        )
+        .await?;
+    let (Some(member), Some(guild)) = (component.member.as_ref(), component.guild_id) else {
+        component
+            .edit_response(
+                &ctx.http,
+                EditInteractionResponse::new().content(copy::ROLE_FAILED),
+            )
+            .await?;
+        return Ok(());
+    };
+    if !crate::ratmas::permission::guild_allowed(cfg.guild_id, Some(guild.get())) {
+        component
+            .edit_response(
+                &ctx.http,
+                EditInteractionResponse::new().content(copy::NOT_SET_UP),
+            )
+            .await?;
+        return Ok(());
+    }
+    let role = RoleId::new(cfg.role_id);
+    let has_role = member.roles.contains(&role);
+    // R2 has no scheduler: the draw having happened is the only lockout signal.
+    let phase = if store.has_assignments(year).unwrap_or(false) {
+        Phase::Assigned
+    } else {
+        Phase::SignupOpen
+    };
+    let api = DiscordRoles {
+        ctx,
+        guild,
+        user: component.user.id,
+        role,
+    };
+    let reply = toggle::handle(intent, year, cfg.year, cfg.role_id, has_role, phase, &api).await;
+    let mut edit = EditInteractionResponse::new().content(reply.content);
+    if !reply.buttons.is_empty() {
+        let buttons = reply
+            .buttons
+            .into_iter()
+            .map(|b| {
+                CreateButton::new(b.custom_id)
+                    .label(b.label)
+                    .style(ButtonStyle::Secondary)
+            })
+            .collect();
+        edit = edit.components(vec![CreateActionRow::Buttons(buttons)]);
+    }
+    component.edit_response(&ctx.http, edit).await?;
+    Ok(())
+}
+
 /// Wishlist button pressed in a DM: open the modal.
-#[tracing::instrument(skip(ctx, component), fields(user = %component.user.id))]
+#[tracing::instrument(skip(ctx, component, store, cfg), fields(user = %component.user.id))]
 pub async fn handle_component_interaction(
     ctx: &Context,
     component: &ComponentInteraction,
+    store: Arc<dyn RatmasStore>,
+    cfg: &RatmasConfig,
 ) -> anyhow::Result<()> {
     let id = component.data.custom_id.as_str();
+    if let Some((intent, year)) = toggle::parse_custom_id(id) {
+        return handle_role_button(ctx, component, store.as_ref(), cfg, intent, year).await;
+    }
     if parse_wishlist_custom_id(id).is_none() {
         return Ok(());
     }
