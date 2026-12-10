@@ -11,7 +11,7 @@ pub struct RatBotHandler {
     store: Arc<dyn RatmasStore>,
     cfg: Option<Arc<RatmasConfig>>,
     /// One lock per event: toggle clicks and `/ratmas assign` serialize on it.
-    event_lock: Arc<tokio::sync::Mutex<()>>,
+    event_lock: crate::ratmas::lock::EventLock,
 }
 
 impl std::fmt::Debug for dyn RatmasStore {
@@ -25,7 +25,7 @@ impl RatBotHandler {
         Self {
             store,
             cfg,
-            event_lock: Arc::new(tokio::sync::Mutex::new(())),
+            event_lock: Default::default(),
         }
     }
 }
@@ -48,7 +48,7 @@ impl EventHandler for RatBotHandler {
                 };
                 let is_assign = c.data.options.first().is_some_and(|o| o.name == "assign");
                 let _guard = if is_assign {
-                    Some(self.event_lock.lock().await)
+                    Some(self.event_lock.acquire().await)
                 } else {
                     None
                 };
@@ -62,7 +62,7 @@ impl EventHandler for RatBotHandler {
                 let is_role_button =
                     crate::ratmas::toggle::parse_custom_id(&c.data.custom_id).is_some();
                 let _guard = if is_role_button {
-                    Some(self.event_lock.lock().await)
+                    Some(self.event_lock.acquire().await)
                 } else {
                     None
                 };

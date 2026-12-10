@@ -165,6 +165,15 @@ async fn handle_role_button(
             .await?;
         return Ok(());
     };
+    if !crate::ratmas::permission::guild_allowed(cfg.guild_id, Some(guild.get())) {
+        component
+            .edit_response(
+                &ctx.http,
+                EditInteractionResponse::new().content(copy::NOT_SET_UP),
+            )
+            .await?;
+        return Ok(());
+    }
     let role = RoleId::new(cfg.role_id);
     let has_role = member.roles.contains(&role);
     // R2 has no scheduler: the draw having happened is the only lockout signal.

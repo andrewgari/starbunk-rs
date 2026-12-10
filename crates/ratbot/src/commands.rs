@@ -81,7 +81,7 @@ async fn build_reply(
     let (Some(member), Some(guild_id)) = (command.member.as_ref(), command.guild_id) else {
         return denied("Run this command in a server.");
     };
-    if guild_id.get() != cfg.guild_id {
+    if !crate::ratmas::permission::guild_allowed(cfg.guild_id, Some(guild_id.get())) {
         return denied(copy::NOT_SET_UP);
     }
     if !may_run_admin_command(member.permissions.unwrap_or_default()) {

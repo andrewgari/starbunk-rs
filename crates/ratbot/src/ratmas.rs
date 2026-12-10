@@ -5,6 +5,7 @@ pub mod config;
 pub mod copy;
 pub mod derangement;
 pub mod interaction;
+pub mod lock;
 pub mod permission;
 pub mod registry;
 pub mod toggle;
