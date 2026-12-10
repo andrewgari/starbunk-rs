@@ -81,6 +81,9 @@ async fn build_reply(
     let (Some(member), Some(guild_id)) = (command.member.as_ref(), command.guild_id) else {
         return denied("Run this command in a server.");
     };
+    if guild_id.get() != cfg.guild_id {
+        return denied(copy::NOT_SET_UP);
+    }
     if !may_run_admin_command(member.permissions.unwrap_or_default()) {
         return denied("You need the Manage Server permission to use this command.");
     }

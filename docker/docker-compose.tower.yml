@@ -264,7 +264,7 @@ services:
       - RATMAS_CONFIG_PATH=/app/config/ratmas.yml
     volumes:
       - starbunk-ratbot-data:/app/data
-      - ../config/ratmas.yml:/app/config/ratmas.yml:ro
+      - /mnt/config/appdata/starbunk/config/ratmas.yml:/app/config/ratmas.yml:ro
     logging:
       driver: "json-file"
       options:

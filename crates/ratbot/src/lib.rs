@@ -13,7 +13,10 @@ use std::sync::Arc;
 pub const DEFAULT_DATA_PATH: &str = "data/ratmas.json";
 
 pub async fn run(data_path: &Path, config_path: &Path) -> anyhow::Result<()> {
-    let cfg = Arc::new(ratmas::config::RatmasConfig::load(config_path)?);
+    let cfg = ratmas::config::RatmasConfig::load_optional(config_path)?.map(Arc::new);
+    if cfg.is_none() {
+        tracing::warn!(bot = "ratbot", path = %config_path.display(), "ratmas config not found; running idle");
+    }
     let store = Arc::new(ratmas::FileStore::open(data_path)?);
     let handler = bot::RatBotHandler::new(store, cfg);
     // Slash commands, buttons and modals need no privileged message intents;

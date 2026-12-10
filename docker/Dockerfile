@@ -73,7 +73,9 @@ WORKDIR /app
 
 COPY --from=builder /app/target/release/${BOT_NAME} /app/bot
 
-RUN useradd -r -s /bin/false botuser && chown botuser:botuser /app/bot
+RUN useradd -r -s /bin/false botuser \
+    && mkdir -p /app/data \
+    && chown botuser:botuser /app/bot /app/data
 USER botuser
 
 CMD ["/app/bot"]

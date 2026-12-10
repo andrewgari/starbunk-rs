@@ -33,6 +33,15 @@ impl RatmasConfig {
         Self::parse(&text)
     }
 
+    /// Like `load`, but a missing file is `Ok(None)` (bot runs idle). A file
+    /// that exists and is invalid is still an error.
+    pub fn load_optional(path: &Path) -> anyhow::Result<Option<Self>> {
+        if !path.exists() {
+            return Ok(None);
+        }
+        Self::load(path).map(Some)
+    }
+
     /// Reject zero ids and an empty timezone.
     pub fn validate(&self) -> anyhow::Result<()> {
         let required = [
@@ -105,6 +114,21 @@ mod tests {
     fn rejects_missing_field_and_missing_file() {
         assert!(RatmasConfig::parse("year: 2026\n").is_err());
         assert!(RatmasConfig::load(Path::new("/nonexistent/ratmas.yml")).is_err());
+    }
+
+    #[test]
+    fn missing_file_is_idle_but_invalid_file_errors() {
+        assert!(
+            RatmasConfig::load_optional(Path::new("/nonexistent/ratmas.yml"))
+                .expect("missing is ok")
+                .is_none()
+        );
+        let dir = std::env::temp_dir().join(format!("ratmas-cfg-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("bad.yml");
+        std::fs::write(&p, "year: 2026\n").unwrap();
+        assert!(RatmasConfig::load_optional(&p).is_err());
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
