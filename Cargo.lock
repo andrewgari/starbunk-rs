@@ -249,13 +249,16 @@ dependencies = [
  "anyhow",
  "async-trait",
  "chrono",
+ "opentelemetry",
  "regex",
+ "reqwest",
  "serde",
  "serde_json",
  "serenity",
  "starbunk",
  "tokio",
  "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

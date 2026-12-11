@@ -73,6 +73,18 @@ fn finish(mut v: Verdict) -> Verdict {
     v
 }
 
+/// Distinguishes unparseable model output from transport errors.
+#[derive(Debug)]
+pub struct ParseError;
+
+impl std::fmt::Display for ParseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("unparseable classifier output")
+    }
+}
+
+impl std::error::Error for ParseError {}
+
 /// Strict JSON first; else the first `{…}` block; else error.
 pub fn parse_verdict(raw: &str) -> anyhow::Result<Verdict> {
     let body = strip_think(raw).trim();
@@ -86,7 +98,7 @@ pub fn parse_verdict(raw: &str) -> anyhow::Result<Verdict> {
             }
         }
     }
-    anyhow::bail!("unparseable classifier output")
+    Err(ParseError.into())
 }
 
 pub struct OllamaBlueClassifier {

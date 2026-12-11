@@ -1,6 +1,7 @@
 #![allow(clippy::double_must_use)]
 mod classifier;
 mod gate;
+mod shadow;
 mod strategy;
 
 pub use classifier::{BlueClassifier, Kind, OllamaBlueClassifier, Verdict};
@@ -76,7 +77,9 @@ impl LlmConfig {
 /// it never sends anything and never touches shared state.
 pub struct Classification {
     mode: LlmMode,
+    model: String,
     timeout: Duration,
+    threshold: f32,
     gate: gate::GateState,
     classifier: Arc<dyn BlueClassifier>,
 }
@@ -85,7 +88,9 @@ impl Classification {
     pub fn new(cfg: &LlmConfig, classifier: Arc<dyn BlueClassifier>) -> Self {
         Self {
             mode: cfg.mode,
+            model: cfg.model.clone(),
             timeout: cfg.timeout,
+            threshold: cfg.threshold,
             gate: gate::GateState::new(cfg.per_channel_per_min, cfg.max_inflight),
             classifier,
         }
@@ -96,6 +101,7 @@ impl Classification {
         &self,
         content: &str,
         channel_id: u64,
+        message_id: u64,
     ) -> Option<tokio::task::JoinHandle<()>> {
         if self.mode == LlmMode::Off {
             return None;
@@ -103,24 +109,38 @@ impl Classification {
         let permit = match gate::should_classify(content, channel_id, Instant::now(), &self.gate) {
             Ok(p) => p,
             Err(reason) => {
-                tracing::trace!(reason = reason.as_str(), "bluebot llm skipped");
+                shadow::record_skipped(reason.as_str());
                 return None;
             }
         };
         let text = gate::prompt_text(content);
         let classifier = self.classifier.clone();
         let timeout = self.timeout;
+        let (mode, model, threshold) = (self.mode, self.model.clone(), self.threshold);
+        let content = content.to_string();
         Some(tokio::spawn(async move {
             let _permit = permit;
-            match tokio::time::timeout(timeout, classifier.classify(&text)).await {
-                Ok(Ok(v)) => tracing::debug!(
-                    is_blue = v.is_blue,
-                    confidence = v.confidence,
-                    "bluebot llm verdict"
-                ),
-                Ok(Err(e)) => tracing::debug!(err = %e, "bluebot llm error"),
-                Err(_) => tracing::debug!("bluebot llm timeout"),
-            }
+            let start = Instant::now();
+            let res = tokio::time::timeout(timeout, classifier.classify(&text)).await;
+            let latency = start.elapsed();
+            let (outcome, verdict) = match res {
+                Ok(Ok(v)) => (shadow::Outcome::from_verdict(&v, threshold), Some(v)),
+                Ok(Err(e)) => (shadow::Outcome::from_error(&e), None),
+                Err(_) => (shadow::Outcome::Timeout, None),
+            };
+            // Shadow (and, until B4, live) only logs: no Discord call, no state change.
+            shadow::emit(
+                mode,
+                &model,
+                channel_id,
+                message_id,
+                &content,
+                &shadow::Record {
+                    outcome,
+                    verdict,
+                    latency,
+                },
+            );
         }))
     }
 }
@@ -139,6 +159,10 @@ impl Handler {
             .ok()
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| "http://192.168.50.2:11434".to_string());
+        if cfg.mode != LlmMode::Off {
+            let url = base_url.clone();
+            tokio::spawn(async move { shadow::warn_if_ollama_unreachable(&url).await });
+        }
         let llm = Classification::new(
             &cfg,
             Arc::new(OllamaBlueClassifier::new(
@@ -196,7 +220,8 @@ impl EventHandler for Handler {
         }
         if let Some(bot) = self.bot.get() {
             if !bot.handle(&ctx, &msg).await {
-                self.llm.on_unhandled(&msg.content, msg.channel_id.get());
+                self.llm
+                    .on_unhandled(&msg.content, msg.channel_id.get(), msg.id.get());
             }
         }
     }
@@ -258,7 +283,7 @@ mod tests {
     async fn mode_off_never_calls_classifier() {
         let n = Arc::new(AtomicUsize::new(0));
         let c = Classification::new(&cfg(&[]), Arc::new(Spy(n.clone())));
-        assert!(c.on_unhandled("the sky is very blue today", 1).is_none());
+        assert!(c.on_unhandled("the sky is very blue today", 1, 9).is_none());
         assert_eq!(n.load(Ordering::SeqCst), 0);
     }
 
@@ -269,8 +294,8 @@ mod tests {
             &cfg(&[("BLUEBOT_LLM_MODE", "shadow")]),
             Arc::new(Spy(n.clone())),
         );
-        assert!(c.on_unhandled("too short", 1).is_none());
-        c.on_unhandled("the sky is very blue today", 1)
+        assert!(c.on_unhandled("too short", 1, 9).is_none());
+        c.on_unhandled("the sky is very blue today", 1, 9)
             .unwrap()
             .await
             .unwrap();
@@ -296,10 +321,145 @@ mod tests {
             ]),
             Arc::new(Slow),
         );
-        c.on_unhandled("the sky is very blue today", 1)
+        c.on_unhandled("the sky is very blue today", 1, 9)
             .unwrap()
             .await
             .unwrap();
-        assert!(c.on_unhandled("the sky is very blue today", 2).is_some());
+        assert!(c.on_unhandled("the sky is very blue today", 2, 9).is_some());
+    }
+
+    #[derive(Clone, Default)]
+    struct Buf(Arc<std::sync::Mutex<Vec<u8>>>);
+    impl std::io::Write for Buf {
+        fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(b);
+            Ok(b.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Buf {
+        type Writer = Buf;
+        fn make_writer(&'a self) -> Buf {
+            self.clone()
+        }
+    }
+
+    struct Fixed(anyhow::Result<Verdict>, Arc<std::sync::Mutex<Vec<String>>>);
+    #[async_trait]
+    impl BlueClassifier for Fixed {
+        async fn classify(&self, t: &str) -> anyhow::Result<Verdict> {
+            self.1.lock().unwrap().push(t.to_string());
+            match &self.0 {
+                Ok(v) => Ok(*v),
+                Err(e) => Err(anyhow::anyhow!("{e}")),
+            }
+        }
+    }
+
+    async fn run_shadow(c: Arc<dyn BlueClassifier>, text: &str, extra: &[(&str, &str)]) -> String {
+        let buf = Buf::default();
+        let sub = tracing_subscriber::fmt()
+            .with_writer(buf.clone())
+            .with_ansi(false)
+            .with_max_level(tracing::Level::TRACE)
+            .finish();
+        let _g = tracing::subscriber::set_default(sub);
+        let mut env = vec![("BLUEBOT_LLM_MODE", "shadow")];
+        env.extend_from_slice(extra);
+        let cl = Classification::new(&cfg(&env), c);
+        cl.on_unhandled(text, 4242, 777).unwrap().await.unwrap();
+        let out = String::from_utf8(buf.0.lock().unwrap().clone()).unwrap();
+        out
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn shadow_confident_yes_logs_exactly_one_would_reply() {
+        let v = Verdict {
+            is_blue: true,
+            kind: Kind::Color,
+            confidence: 0.95,
+        };
+        let out = run_shadow(
+            Arc::new(Fixed(Ok(v), Default::default())),
+            "the sky is very blue today",
+            &[],
+        )
+        .await;
+        let lines: Vec<_> = out.lines().filter(|l| l.contains("llm_shadow")).collect();
+        assert_eq!(lines.len(), 1, "{out}");
+        for want in [
+            "outcome=\"would_reply\"",
+            "mode=\"shadow\"",
+            "channel_id=4242",
+            "message_id=777",
+            "model=\"qwen3:8b\"",
+            "bluebot::llm",
+        ] {
+            assert!(lines[0].contains(want), "missing {want}: {}", lines[0]);
+        }
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn shadow_outcomes_cover_negative_below_threshold_and_errors() {
+        let blue = |c| Verdict {
+            is_blue: true,
+            kind: Kind::Color,
+            confidence: c,
+        };
+        let t = "the sky is very blue today";
+        let o = run_shadow(
+            Arc::new(Fixed(Ok(Verdict::default()), Default::default())),
+            t,
+            &[],
+        )
+        .await;
+        assert!(o.contains("outcome=\"negative\""), "{o}");
+        let o = run_shadow(Arc::new(Fixed(Ok(blue(0.5)), Default::default())), t, &[]).await;
+        assert!(o.contains("outcome=\"below_threshold\""), "{o}");
+        let o = run_shadow(
+            Arc::new(Fixed(Err(anyhow::anyhow!("boom")), Default::default())),
+            t,
+            &[],
+        )
+        .await;
+        assert!(o.contains("outcome=\"llm_error\""), "{o}");
+        struct Bad;
+        #[async_trait]
+        impl BlueClassifier for Bad {
+            async fn classify(&self, _t: &str) -> anyhow::Result<Verdict> {
+                classifier::parse_verdict("garbage")
+            }
+        }
+        let o = run_shadow(Arc::new(Bad), t, &[]).await;
+        assert!(o.contains("outcome=\"parse_error\""), "{o}");
+        let o = run_shadow(Arc::new(Slow), t, &[("BLUEBOT_LLM_TIMEOUT_MS", "20")]).await;
+        assert!(o.contains("outcome=\"timeout\""), "{o}");
+        assert_eq!(o.matches("llm_shadow").count(), 1);
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn privacy_mentions_stripped_and_no_author_in_event_or_prompt() {
+        let seen: Arc<std::sync::Mutex<Vec<String>>> = Default::default();
+        let out = run_shadow(
+            Arc::new(Fixed(Ok(Verdict::default()), seen.clone())),
+            "hey <@123456789> the sky is blue <@!987654321>",
+            &[],
+        )
+        .await;
+        assert!(!out.contains("123456789"), "{out}");
+        assert!(!out.contains("987654321"), "{out}");
+        assert!(!out.contains("<@"), "{out}");
+        assert!(out.contains("hey the sky is blue"), "{out}");
+        // Author identity is never an input to the classifier path.
+        for p in seen.lock().unwrap().iter() {
+            assert!(!p.to_lowercase().contains("author"));
+        }
+    }
+
+    #[test]
+    fn log_text_truncates_to_300() {
+        assert_eq!(shadow::log_text(&"a".repeat(500)).chars().count(), 300);
     }
 }

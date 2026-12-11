@@ -76,7 +76,7 @@ Word-bounded to prevent false positives on compound words:
 
 ## Environment Variables
 
-All optional. The LLM classifier is **inert unless `BLUEBOT_LLM_MODE` is `shadow` or `live`**; as of B1 only `off` has behaviour (shadow logging = B2, sending = B4). Spec: `docs/plans/starbunk-rs/2026-12-09-spec-bluebot-llm-classifier.md`.
+All optional. The LLM classifier is **inert unless `BLUEBOT_LLM_MODE` is `shadow` or `live`**; `off` and `shadow` are implemented (sending = B4; `live` currently behaves like `shadow`). Spec: `docs/plans/starbunk-rs/2026-12-09-spec-bluebot-llm-classifier.md`.
 
 | Env | Default |
 |---|---|
@@ -92,6 +92,14 @@ All optional. The LLM classifier is **inert unless `BLUEBOT_LLM_MODE` is `shadow
 ### LLM classifier (B1 scaffolding)
 
 `ReplyBot::handle` returns `true` iff a strategy fired. When it returns `false`, BlueBot runs the gate (`gate.rs`: >=3 words after stripping mentions/emoji/URLs, 300-char prompt truncation, per-channel 60 s rate limit, non-blocking semaphore) and spawns a classify task (`classifier.rs`) under `tokio::time::timeout`. The classifier never sends or mutates state.
+
+### Shadow mode (B2)
+
+With `BLUEBOT_LLM_MODE=shadow`, every classified message emits exactly one `tracing::info!` event, target `bluebot::llm`, with `llm_shadow=true`, `mode`, `channel_id`, `message_id`, `text` (<=300 chars, user/role mentions stripped), `verdict` (JSON), `is_blue`, `kind`, `confidence`, `outcome`, `latency_ms`, `model`. Outcomes: `negative`, `below_threshold`, `would_reply`, `timeout`, `llm_error`, `parse_error`. Author id/name are never logged or put in the prompt. Loki query: `{container="starbunk-bluebot"} |= "llm_shadow"`.
+
+Metrics: `bluebot.llm.outcome{outcome}`, `bluebot.llm.skipped{reason}`, `bluebot.llm.latency_ms` (histogram). At startup, if mode is not `off` and Ollama is unreachable, one WARN is logged and the bot keeps running.
+
+Rollout: set `BLUEBOT_LLM_MODE=shadow` in Portainer after merge; B3 (scoring) starts 7 days later.
 
 ## Entry Point
 
