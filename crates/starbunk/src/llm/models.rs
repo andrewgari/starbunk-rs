@@ -58,6 +58,8 @@ pub struct GenerateRequest {
     /// Optional temperature override.
     pub temperature: Option<f32>,
     pub expected_output: ResponseSchema,
+    /// Optional reasoning toggle (Ollama `think`); `None` = provider default.
+    pub think: Option<bool>,
 }
 
 impl GenerateRequest {
@@ -67,6 +69,7 @@ impl GenerateRequest {
             model: None,
             temperature: None,
             expected_output: ResponseSchema::default(),
+            think: None,
         }
     }
 }
