@@ -33,6 +33,22 @@ struct ChatRequest<'a> {
     stream: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     options: Option<Options>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    format: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    think: Option<bool>,
+}
+
+/// Ollama `format` value: parsed schema object if provided, else "json".
+fn output_format(schema: &ResponseSchema) -> Option<serde_json::Value> {
+    if !matches!(schema.format, OutputFormat::Json) {
+        return None;
+    }
+    schema
+        .json_schema
+        .as_deref()
+        .and_then(|s| serde_json::from_str::<serde_json::Value>(s).ok())
+        .or_else(|| Some(serde_json::Value::String("json".to_string())))
 }
 
 #[derive(Serialize)]
@@ -88,6 +104,8 @@ impl LlmService for OllamaClient {
             messages,
             stream: false,
             options,
+            format: output_format(&req.expected_output),
+            think: req.think,
         };
 
         let url = format!("{}/api/chat", self.base_url);
@@ -156,5 +174,82 @@ impl LlmService for OllamaClient {
         Ok(models::EmbedResponse {
             embeddings: api_resp.embeddings,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn body(schema: ResponseSchema, think: Option<bool>) -> serde_json::Value {
+        serde_json::to_value(ChatRequest {
+            model: "m",
+            messages: vec![],
+            stream: false,
+            options: None,
+            format: output_format(&schema),
+            think,
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn json_plain_sets_format_json() {
+        let b = body(
+            ResponseSchema {
+                format: OutputFormat::Json,
+                ..Default::default()
+            },
+            None,
+        );
+        assert_eq!(b["format"], "json");
+        assert!(b.get("think").is_none());
+    }
+
+    #[test]
+    fn json_schema_sets_format_object() {
+        let b = body(
+            ResponseSchema {
+                format: OutputFormat::Json,
+                json_schema: Some(r#"{"type":"object"}"#.into()),
+                ..Default::default()
+            },
+            None,
+        );
+        assert_eq!(b["format"]["type"], "object");
+    }
+
+    #[test]
+    fn invalid_schema_falls_back_to_json() {
+        let b = body(
+            ResponseSchema {
+                format: OutputFormat::Json,
+                json_schema: Some("not json".into()),
+                ..Default::default()
+            },
+            None,
+        );
+        assert_eq!(b["format"], "json");
+    }
+
+    #[test]
+    fn text_and_enum_omit_format() {
+        for f in [OutputFormat::Text, OutputFormat::Enum] {
+            let b = body(
+                ResponseSchema {
+                    format: f,
+                    json_schema: Some("{}".into()),
+                    ..Default::default()
+                },
+                None,
+            );
+            assert!(b.get("format").is_none());
+        }
+    }
+
+    #[test]
+    fn think_passthrough() {
+        let b = body(ResponseSchema::default(), Some(false));
+        assert_eq!(b["think"], false);
     }
 }
