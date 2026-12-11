@@ -30,7 +30,8 @@ impl ReplyBot {
         self
     }
 
-    pub async fn handle(&self, ctx: &Context, msg: &crate::discord::StarbunkMessage) {
+    /// Returns `true` iff a strategy fired (whether or not the send succeeded).
+    pub async fn handle(&self, ctx: &Context, msg: &crate::discord::StarbunkMessage) -> bool {
         for strategy in &self.strategies {
             // Check optional per-strategy condition.
             if let Some(cond) = strategy.condition() {
@@ -74,8 +75,9 @@ impl ReplyBot {
                     .log_event(&self.bot_name, strategy.name(), &resp, None)
                     .await;
             }
-            return;
+            return true;
         }
+        false
     }
 }
 
@@ -289,7 +291,7 @@ mod tests {
         );
         let msg = build_msg();
         let ctx = fake_ctx();
-        bot.handle(unsafe { &*ctx }, &msg).await;
+        assert!(bot.handle(unsafe { &*ctx }, &msg).await);
         assert_eq!(sender.send_count.load(Ordering::SeqCst), 1);
         assert_eq!(*sender.last_content.lock().unwrap(), "hello from s1");
     }
@@ -323,7 +325,7 @@ mod tests {
         );
         let msg = build_msg();
         let ctx = fake_ctx();
-        bot.handle(unsafe { &*ctx }, &msg).await;
+        assert!(!bot.handle(unsafe { &*ctx }, &msg).await);
         assert_eq!(sender.send_count.load(Ordering::SeqCst), 0);
         assert_eq!(sender.identity_count.load(Ordering::SeqCst), 0);
     }
@@ -339,7 +341,7 @@ mod tests {
         );
         let msg = build_msg();
         let ctx = fake_ctx();
-        bot.handle(unsafe { &*ctx }, &msg).await;
+        assert!(bot.handle(unsafe { &*ctx }, &msg).await);
         assert_eq!(sender.identity_count.load(Ordering::SeqCst), 1);
         assert_eq!(sender.send_count.load(Ordering::SeqCst), 0);
         assert_eq!(*sender.last_content.lock().unwrap(), "persona reply");
@@ -365,7 +367,7 @@ mod tests {
         let bot = ReplyBot::new(sender.clone(), vec![Box::new(conditioned)]);
         let msg = build_msg();
         let ctx = fake_ctx();
-        bot.handle(unsafe { &*ctx }, &msg).await;
+        assert!(!bot.handle(unsafe { &*ctx }, &msg).await);
         assert_eq!(sender.send_count.load(Ordering::SeqCst), 0);
     }
 
@@ -489,7 +491,7 @@ mod tests {
         let bot = ReplyBot::new(sender.clone(), vec![Box::new(spy)]);
         let msg = build_msg();
         let ctx = fake_ctx();
-        bot.handle(unsafe { &*ctx }, &msg).await;
+        assert!(!bot.handle(unsafe { &*ctx }, &msg).await);
         assert_eq!(count.load(Ordering::SeqCst), 1);
         assert_eq!(sender.send_count.load(Ordering::SeqCst), 0);
     }
@@ -532,7 +534,7 @@ mod tests {
         let bot = ReplyBot::new(sender.clone(), vec![Box::new(conditioned)]);
         let msg = build_msg();
         let ctx = fake_ctx();
-        bot.handle(unsafe { &*ctx }, &msg).await;
+        assert!(bot.handle(unsafe { &*ctx }, &msg).await);
         assert_eq!(count.load(Ordering::SeqCst), 1);
         assert_eq!(sender.send_count.load(Ordering::SeqCst), 1);
         assert_eq!(*sender.last_content.lock().unwrap(), "hello from condition");
@@ -663,7 +665,7 @@ mod tests {
 
         // Self message → condition fails → should_trigger not called
         let self_msg = build_msg(); // author.id = "1" matches bot_user_id
-        bot.handle(unsafe { &*ctx }, &self_msg).await;
+        assert!(!bot.handle(unsafe { &*ctx }, &self_msg).await);
         assert_eq!(count.load(Ordering::SeqCst), 0);
         assert_eq!(sender.send_count.load(Ordering::SeqCst), 0);
     }

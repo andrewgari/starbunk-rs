@@ -250,6 +250,7 @@ dependencies = [
  "async-trait",
  "chrono",
  "regex",
+ "serde",
  "serde_json",
  "serenity",
  "starbunk",

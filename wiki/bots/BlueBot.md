@@ -76,7 +76,22 @@ Word-bounded to prevent false positives on compound words:
 
 ## Environment Variables
 
-None — BlueBot has no external dependencies.
+All optional. The LLM classifier is **inert unless `BLUEBOT_LLM_MODE` is `shadow` or `live`**; as of B1 only `off` has behaviour (shadow logging = B2, sending = B4). Spec: `docs/plans/starbunk-rs/2026-12-09-spec-bluebot-llm-classifier.md`.
+
+| Env | Default |
+|---|---|
+| `BLUEBOT_LLM_MODE` | `off` (`off|shadow|live`; invalid -> `off` + WARN) |
+| `OLLAMA_BASE_URL` | `http://192.168.50.2:11434` |
+| `BLUEBOT_LLM_MODEL` | `qwen3:8b` |
+| `BLUEBOT_LLM_TIMEOUT_MS` | `1500` |
+| `BLUEBOT_LLM_THRESHOLD` | `0.8` |
+| `BLUEBOT_LLM_PER_CHANNEL_PER_MIN` | `6` |
+| `BLUEBOT_LLM_MAX_INFLIGHT` | `2` |
+| `BLUEBOT_LLM_COOLDOWN_MS` | `60000` |
+
+### LLM classifier (B1 scaffolding)
+
+`ReplyBot::handle` returns `true` iff a strategy fired. When it returns `false`, BlueBot runs the gate (`gate.rs`: >=3 words after stripping mentions/emoji/URLs, 300-char prompt truncation, per-channel 60 s rate limit, non-blocking semaphore) and spawns a classify task (`classifier.rs`) under `tokio::time::timeout`. The classifier never sends or mutates state.
 
 ## Entry Point
 
