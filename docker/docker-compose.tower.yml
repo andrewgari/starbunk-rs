@@ -297,6 +297,44 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  headcase:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        BOT_NAME: headcase
+    image: starbunk-headcase:latest
+    container_name: starbunk-headcase
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      otel-collector:
+        condition: service_healthy
+    environment:
+      - DISCORD_TOKEN=${HEADCASE_TOKEN}
+      - RUST_LOG=${RUST_LOG:-info}
+      - VERBOSE=${VERBOSE:-false}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-starbunk}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-starbunk_memory}
+      # Ollama runs on the Framework desktop (192.168.50.2), not Tower.
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://192.168.50.2:11434}
+      - LLM_TIER_HIGH_PROVIDER=${LLM_TIER_HIGH_PROVIDER:-anthropic}
+      - LLM_TIER_HIGH_MODEL=${LLM_TIER_HIGH_MODEL:-claude-3-5-sonnet-latest}
+      - LLM_TIER_MEDIUM_PROVIDER=${LLM_TIER_MEDIUM_PROVIDER:-google}
+      - LLM_TIER_MEDIUM_MODEL=${LLM_TIER_MEDIUM_MODEL:-gemini-1.5-flash}
+      - LLM_TIER_LOW_PROVIDER=${LLM_TIER_LOW_PROVIDER:-openai}
+      - LLM_TIER_LOW_MODEL=${LLM_TIER_LOW_MODEL:-text-embedding-3-small}
+      - HEADCASE_LLM_TIER=${HEADCASE_LLM_TIER:-medium}
+      - HEADCASE_IDLE_MINUTES=${HEADCASE_IDLE_MINUTES:-120}
+      - HEADCASE_DELETE_THREADS=${HEADCASE_DELETE_THREADS:-false}
+      - HEADCASE_SEED=${HEADCASE_SEED:-true}
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   postgres:
     image: pgvector/pgvector:pg16
     container_name: starbunk-postgres
