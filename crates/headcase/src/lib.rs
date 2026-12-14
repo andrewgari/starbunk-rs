@@ -10,3 +10,5 @@
 
 pub mod catalog;
 pub mod game;
+pub mod solo;
+pub mod store;
