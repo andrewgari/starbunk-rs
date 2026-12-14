@@ -25,7 +25,11 @@ mod tests {
         }
         for bundle in &lib.bundles {
             for id in &bundle.decks {
-                assert!(lib.deck(id).is_some(), "bundle {} names missing deck {id}", bundle.id);
+                assert!(
+                    lib.deck(id).is_some(),
+                    "bundle {} names missing deck {id}",
+                    bundle.id
+                );
             }
         }
     }

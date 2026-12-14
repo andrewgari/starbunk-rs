@@ -16,6 +16,8 @@ pub struct Lobby {
     pub players: Vec<(UserId, String)>,
     /// The lobby message, so it can be updated.
     pub message: Option<u64>,
+    /// People who asked to spectate before the deal.
+    pub spectators: Vec<UserId>,
 }
 
 impl Lobby {
@@ -26,6 +28,7 @@ impl Lobby {
             pool,
             players: vec![(host, host_name)],
             message: None,
+            spectators: Vec::new(),
         }
     }
 
@@ -41,6 +44,7 @@ impl Lobby {
             return Err(GameError::LobbyFull);
         }
         self.players.push((user, name));
+        self.spectators.retain(|s| *s != user);
         Ok(())
     }
 
@@ -57,6 +61,17 @@ impl Lobby {
             }
         }
         Ok(self.players.is_empty())
+    }
+
+    /// Watch instead of play. Players can't spectate.
+    pub fn spectate(&mut self, user: UserId) -> Result<(), GameError> {
+        if self.contains(user) {
+            return Err(GameError::PlayersCantSpectate);
+        }
+        if !self.spectators.contains(&user) {
+            self.spectators.push(user);
+        }
+        Ok(())
     }
 
     pub fn ensure_can_start(&self, user: UserId) -> Result<(), GameError> {

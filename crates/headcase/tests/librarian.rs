@@ -13,16 +13,35 @@ async fn setup() -> (Arc<MemoryStore>, Librarian) {
 #[tokio::test]
 async fn edits_are_saved_to_the_store() {
     let (store, lib) = setup().await;
-    lib.save_deck("Cartoons", "Saturday mornings").await.unwrap();
-    lib.add_character("cartoons", "Bugs Bunny", vec!["Is a rabbit".into()], vec!["Bugs".into()])
+    lib.save_deck("Cartoons", "Saturday mornings")
         .await
         .unwrap();
+    lib.add_character(
+        "cartoons",
+        "Bugs Bunny",
+        vec!["Is a rabbit".into()],
+        vec!["Bugs".into()],
+    )
+    .await
+    .unwrap();
     lib.set_obscure("marvel", "Nick Fury", true).await.unwrap();
-    lib.save_bundle("Toons", &["cartoons".into(), "nintendo".into()]).await.unwrap();
+    lib.save_bundle("Toons", &["cartoons".into(), "nintendo".into()])
+        .await
+        .unwrap();
     let saved = store.load().await.unwrap();
     assert_eq!(saved.deck("cartoons").unwrap().characters.len(), 1);
-    assert!(saved.deck("marvel").unwrap().find("Nick Fury").unwrap().obscure);
-    assert_eq!(saved.bundle("toons").unwrap().decks, ["cartoons", "nintendo"]);
+    assert!(
+        saved
+            .deck("marvel")
+            .unwrap()
+            .find("Nick Fury")
+            .unwrap()
+            .obscure
+    );
+    assert_eq!(
+        saved.bundle("toons").unwrap().decks,
+        ["cartoons", "nintendo"]
+    );
     assert_eq!(lib.snapshot().await, saved);
 }
 

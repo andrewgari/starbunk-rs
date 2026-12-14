@@ -18,17 +18,49 @@ pub struct FinalRow {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GameEvent {
     /// `player` is on turn. `turn` counts from 1.
-    TurnStarted { player: UserId, turn: u32, assist: bool },
+    TurnStarted {
+        player: UserId,
+        turn: u32,
+        assist: bool,
+    },
     /// `player` asked about their own character. `seq` identifies the
     /// question for answer buttons.
-    Asked { player: UserId, question: String, seq: u64, assist: bool },
-    Answered { player: UserId, answerer: UserId, question: String, answer: Answer },
-    Guessed { player: UserId, guess: String, correct: bool },
-    Passed { player: UserId },
-    Hinted { player: UserId, hint: String },
-    GaveUp { player: UserId },
+    Asked {
+        player: UserId,
+        question: String,
+        seq: u64,
+        assist: bool,
+    },
+    Answered {
+        player: UserId,
+        answerer: UserId,
+        question: String,
+        answer: Answer,
+    },
+    Guessed {
+        player: UserId,
+        guess: String,
+        correct: bool,
+    },
+    Passed {
+        player: UserId,
+    },
+    Hinted {
+        player: UserId,
+        hint: String,
+    },
+    GaveUp {
+        player: UserId,
+    },
     /// `player` got theirs in `turns` turns. `assist_starts` is true the first
     /// time someone solves while others are still guessing.
-    Solved { player: UserId, turns: u32, assist_starts: bool },
-    Finished { rows: Vec<FinalRow>, ended_early: bool },
+    Solved {
+        player: UserId,
+        turns: u32,
+        assist_starts: bool,
+    },
+    Finished {
+        rows: Vec<FinalRow>,
+        ended_early: bool,
+    },
 }

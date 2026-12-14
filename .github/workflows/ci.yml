@@ -42,6 +42,8 @@ jobs:
               - 'crates/ratbot/**'
             ragtime:
               - 'crates/ragtime/**'
+            headcase:
+              - 'crates/headcase/**'
             shared_discord:
               - 'crates/starbunk/src/discord/**'
             shared_llm:
@@ -101,8 +103,8 @@ jobs:
           fi
 
           if [ "$GLOBAL_CHANGE" == "true" ]; then
-            BOTS=("bluebot" "bunkbot" "covabot" "djcova" "ratbot" "ragtime")
-            for p in starbunk bluebot bunkbot covabot djcova ratbot ragtime; do
+            BOTS=("bluebot" "bunkbot" "covabot" "djcova" "ratbot" "ragtime" "headcase")
+            for p in starbunk bluebot bunkbot covabot djcova ratbot ragtime headcase; do
               add_pkg "$p"
             done
           else
@@ -112,6 +114,7 @@ jobs:
             DJCOVA_CHANGED="${{ steps.filter.outputs.djcova }}"
             RATBOT_CHANGED="${{ steps.filter.outputs.ratbot }}"
             RAGTIME_CHANGED="${{ steps.filter.outputs.ragtime }}"
+            HEADCASE_CHANGED="${{ steps.filter.outputs.headcase }}"
 
             # shared_replybot only affects bluebot
             if [ "${{ steps.filter.outputs.shared_replybot }}" == "true" ]; then
@@ -132,6 +135,7 @@ jobs:
             [[ "$DJCOVA_CHANGED"    == "true" ]] && BOTS+=("djcova")    && add_pkg "djcova"
             [[ "$RATBOT_CHANGED"    == "true" ]] && BOTS+=("ratbot")    && add_pkg "ratbot"
             [[ "$RAGTIME_CHANGED"   == "true" ]] && BOTS+=("ragtime")   && add_pkg "ragtime"
+            [[ "$HEADCASE_CHANGED"  == "true" ]] && BOTS+=("headcase")  && add_pkg "headcase"
           fi
 
           if [ ${#BOTS[@]} -eq 0 ]; then

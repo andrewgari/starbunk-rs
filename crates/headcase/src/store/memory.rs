@@ -12,7 +12,9 @@ pub struct MemoryStore {
 
 impl MemoryStore {
     pub fn new(lib: Library) -> Self {
-        Self { lib: Mutex::new(lib) }
+        Self {
+            lib: Mutex::new(lib),
+        }
     }
 
     fn with<T>(&self, f: impl FnOnce(&mut Library) -> T) -> T {

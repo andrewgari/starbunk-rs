@@ -51,6 +51,8 @@ jobs:
               - 'crates/ratbot/**'
             ragtime:
               - 'crates/ragtime/**'
+            headcase:
+              - 'crates/headcase/**'
             ui:
               - 'starbunk-ui/**'
             shared:
@@ -86,7 +88,7 @@ jobs:
           fi
 
           if [ "$GLOBAL_CHANGE" == "true" ]; then
-            BOTS=("bluebot" "bunkbot" "covabot" "djcova" "ratbot" "ragtime")
+            BOTS=("bluebot" "bunkbot" "covabot" "djcova" "ratbot" "ragtime" "headcase")
           else
             [[ "${{ steps.filter.outputs.bluebot }}"   == "true" ]] && BOTS+=("bluebot")
             [[ "${{ steps.filter.outputs.bunkbot }}"   == "true" ]] && BOTS+=("bunkbot")
@@ -94,6 +96,7 @@ jobs:
             [[ "${{ steps.filter.outputs.djcova }}"    == "true" ]] && BOTS+=("djcova")
             [[ "${{ steps.filter.outputs.ratbot }}"    == "true" ]] && BOTS+=("ratbot")
             [[ "${{ steps.filter.outputs.ragtime }}"   == "true" ]] && BOTS+=("ragtime")
+            [[ "${{ steps.filter.outputs.headcase }}"  == "true" ]] && BOTS+=("headcase")
           fi
 
           if [ ${#BOTS[@]} -eq 0 ]; then

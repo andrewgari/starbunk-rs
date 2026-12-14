@@ -38,7 +38,9 @@ fn game(n: usize) -> Game {
 
 fn ask_and_answer(g: &mut Game, asker: u64, answerer: u64) {
     let ev = g.ask(asker, "Am I a villain?").unwrap();
-    let GameEvent::Asked { seq, .. } = ev[0] else { panic!("expected Asked") };
+    let GameEvent::Asked { seq, .. } = ev[0] else {
+        panic!("expected Asked")
+    };
     g.answer(answerer, seq, Answer::No).unwrap();
 }
 
@@ -48,16 +50,41 @@ fn a_turn_is_one_question_then_one_guess() {
     assert_eq!(g.guess(A, "Thor", true), Err(GameError::AskFirst));
     assert_eq!(g.ask(B, "?"), Err(GameError::NotYourTurn));
     let ev = g.ask(A, "Am I tall?").unwrap();
-    let GameEvent::Asked { seq, .. } = ev[0] else { panic!() };
+    let GameEvent::Asked { seq, .. } = ev[0] else {
+        panic!()
+    };
     assert_eq!(g.ask(A, "again?"), Err(GameError::AlreadyAsked));
     assert_eq!(g.guess(A, "Thor", false), Err(GameError::WaitForAnswer));
-    assert_eq!(g.answer(A, seq, Answer::Yes), Err(GameError::CantAnswerOwnQuestion));
-    assert_eq!(g.answer(B, seq + 1, Answer::Yes), Err(GameError::StaleButton));
+    assert_eq!(
+        g.answer(A, seq, Answer::Yes),
+        Err(GameError::CantAnswerOwnQuestion)
+    );
+    assert_eq!(
+        g.answer(B, seq + 1, Answer::Yes),
+        Err(GameError::StaleButton)
+    );
     g.answer(B, seq, Answer::Yes).unwrap();
-    assert_eq!(g.answer(B, seq, Answer::Yes), Err(GameError::NoQuestionToAnswer));
+    assert_eq!(
+        g.answer(B, seq, Answer::Yes),
+        Err(GameError::NoQuestionToAnswer)
+    );
     let ev = g.guess(A, "Hulk", false).unwrap();
-    assert_eq!(ev[0], GameEvent::Guessed { player: A, guess: "Hulk".into(), correct: false });
-    assert_eq!(ev[1], GameEvent::TurnStarted { player: B, turn: 1, assist: false });
+    assert_eq!(
+        ev[0],
+        GameEvent::Guessed {
+            player: A,
+            guess: "Hulk".into(),
+            correct: false
+        }
+    );
+    assert_eq!(
+        ev[1],
+        GameEvent::TurnStarted {
+            player: B,
+            turn: 1,
+            assist: false
+        }
+    );
     assert_eq!(g.player(A).unwrap().turns, 1);
 }
 
@@ -66,11 +93,21 @@ fn solving_switches_the_rest_to_assist_mode_and_hints_unlock() {
     let mut g = game(3);
     ask_and_answer(&mut g, A, B);
     let ev = g.guess(A, "Thor", true).unwrap();
-    assert!(ev.contains(&GameEvent::Solved { player: A, turns: 1, assist_starts: true }));
+    assert!(ev.contains(&GameEvent::Solved {
+        player: A,
+        turns: 1,
+        assist_starts: true
+    }));
     assert!(g.assist);
     // B is on turn, in assist mode, and can take hints until clues run out.
     let ev = g.hint(B).unwrap();
-    assert_eq!(ev[0], GameEvent::Hinted { player: B, hint: "Is from space".into() });
+    assert_eq!(
+        ev[0],
+        GameEvent::Hinted {
+            player: B,
+            hint: "Is from space".into()
+        }
+    );
     g.hint(B).unwrap();
     assert_eq!(g.hint(B), Err(GameError::NoHintsLeft));
     // A solved, so A is skipped in the rotation.
@@ -93,7 +130,9 @@ fn game_finishes_when_nobody_is_left_guessing() {
     g.guess(A, "Thor", true).unwrap();
     ask_and_answer(&mut g, B, A);
     let ev = g.guess(B, "Loki", true).unwrap();
-    let Some(GameEvent::Finished { rows, ended_early }) = ev.last() else { panic!("{ev:?}") };
+    let Some(GameEvent::Finished { rows, ended_early }) = ev.last() else {
+        panic!("{ev:?}")
+    };
     assert!(!ended_early);
     assert_eq!(rows[0].user, A);
     assert!(rows.iter().all(|r| r.solved));
@@ -109,7 +148,10 @@ fn giving_up_off_turn_keeps_the_turn_and_last_one_out_finishes() {
     g.pass(A).unwrap();
     assert_eq!(g.current_player().user, B, "C is skipped");
     let ev = g.give_up(B).unwrap();
-    assert!(matches!(ev.last(), Some(GameEvent::TurnStarted { player: A, .. })));
+    assert!(matches!(
+        ev.last(),
+        Some(GameEvent::TurnStarted { player: A, .. })
+    ));
     let ev = g.give_up(A).unwrap();
     assert!(matches!(ev.last(), Some(GameEvent::Finished { .. })));
 }
@@ -117,7 +159,11 @@ fn giving_up_off_turn_keeps_the_turn_and_last_one_out_finishes() {
 #[test]
 fn peek_hides_only_your_own_character() {
     let g = game(3);
-    let seen: Vec<u64> = g.visible_to(Viewer::Player(B)).iter().map(|p| p.user).collect();
+    let seen: Vec<u64> = g
+        .visible_to(Viewer::Player(B))
+        .iter()
+        .map(|p| p.user)
+        .collect();
     assert_eq!(seen, [A, C]);
     assert_eq!(g.visible_to(Viewer::Spectator).len(), 3);
 }
@@ -159,15 +205,35 @@ fn tables_run_lobby_to_game_and_sweep_idle_ones() {
     let lib = builtin_library();
     let mut rng = StdRng::seed_from_u64(3);
     let mut t = Tables::default();
-    t.open(CH, Lobby::new(A, "A".into(), Some("Game night".into()))).unwrap();
-    assert!(matches!(t.open(CH, Lobby::new(B, "B".into(), None)), Err(GameError::GameAlreadyHere)));
-    assert_eq!(t.start(CH, A, &lib, &mut rng).err(), Some(GameError::NotEnoughPlayers));
+    t.open(CH, Lobby::new(A, "A".into(), Some("Game night".into())))
+        .unwrap();
+    assert!(matches!(
+        t.open(CH, Lobby::new(B, "B".into(), None)),
+        Err(GameError::GameAlreadyHere)
+    ));
+    assert_eq!(
+        t.start(CH, A, &lib, &mut rng).err(),
+        Some(GameError::NotEnoughPlayers)
+    );
     t.lobby_mut(CH).unwrap().join(B, "B".into()).unwrap();
-    assert_eq!(t.lobby_mut(CH).unwrap().join(B, "B".into()), Err(GameError::AlreadyJoined));
-    assert_eq!(t.start(CH, B, &lib, &mut rng).err(), Some(GameError::NotHost));
+    assert_eq!(
+        t.lobby_mut(CH).unwrap().join(B, "B".into()),
+        Err(GameError::AlreadyJoined)
+    );
+    assert_eq!(
+        t.start(CH, B, &lib, &mut rng).err(),
+        Some(GameError::NotHost)
+    );
     let (g, opening) = t.start(CH, A, &lib, &mut rng).unwrap();
     assert_eq!(g.players.len(), 2);
-    assert_eq!(opening, GameEvent::TurnStarted { player: A, turn: 1, assist: false });
+    assert_eq!(
+        opening,
+        GameEvent::TurnStarted {
+            player: A,
+            turn: 1,
+            assist: false
+        }
+    );
     assert!(t.sweep(Duration::from_secs(60)).is_empty());
 }
 

@@ -24,7 +24,11 @@ pub fn slugify(s: &str) -> String {
         }
     }
     let out = out.trim_end_matches('-');
-    out.chars().take(40).collect::<String>().trim_end_matches('-').to_string()
+    out.chars()
+        .take(40)
+        .collect::<String>()
+        .trim_end_matches('-')
+        .to_string()
 }
 
 /// Split a `;`- or `,`-separated admin input into trimmed, non-empty items.
@@ -68,7 +72,10 @@ mod tests {
     fn slugify_makes_dashed_ids() {
         assert_eq!(slugify("Iron Man"), "iron-man");
         assert_eq!(slugify("  Kel'Thuzad!! "), "kel-thuzad");
-        assert_eq!(slugify("Pokémon, first generation"), "pokemon-first-generation");
+        assert_eq!(
+            slugify("Pokémon, first generation"),
+            "pokemon-first-generation"
+        );
         assert!(slugify(&"x".repeat(80)).len() <= 40);
     }
 
@@ -76,6 +83,9 @@ mod tests {
     fn split_list_prefers_semicolons() {
         assert_eq!(split_list("a; b ;; c"), ["a", "b", "c"]);
         assert_eq!(split_list("Is tall, wears red"), ["Is tall", "wears red"]);
-        assert_eq!(split_list("Has a hat, a cane; Is old"), ["Has a hat, a cane", "Is old"]);
+        assert_eq!(
+            split_list("Has a hat, a cane; Is old"),
+            ["Has a hat, a cane", "Is old"]
+        );
     }
 }

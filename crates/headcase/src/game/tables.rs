@@ -33,7 +33,10 @@ impl Tables {
     }
 
     fn entry_mut(&mut self, channel: ChannelId) -> Result<&mut Entry, GameError> {
-        let e = self.by_channel.get_mut(&channel).ok_or(GameError::NoGameHere)?;
+        let e = self
+            .by_channel
+            .get_mut(&channel)
+            .ok_or(GameError::NoGameHere)?;
         e.touched = Instant::now();
         Ok(e)
     }
@@ -43,7 +46,13 @@ impl Tables {
         if self.by_channel.contains_key(&channel) {
             return Err(GameError::GameAlreadyHere);
         }
-        self.by_channel.insert(channel, Entry { table: Table::Lobby(lobby), touched: Instant::now() });
+        self.by_channel.insert(
+            channel,
+            Entry {
+                table: Table::Lobby(lobby),
+                touched: Instant::now(),
+            },
+        );
         self.lobby_mut(channel)
     }
 
@@ -81,8 +90,10 @@ impl Tables {
         let pool = library
             .resolve_pool(lobby.pool.as_deref())
             .ok_or(GameError::NotEnoughCharacters)?;
-        let hands = deal(library, &pool, lobby.players.len(), rng).ok_or(GameError::NotEnoughCharacters)?;
-        let game = Game::new(lobby.host, lobby.players.clone(), hands);
+        let hands =
+            deal(library, &pool, lobby.players.len(), rng).ok_or(GameError::NotEnoughCharacters)?;
+        let mut game = Game::new(lobby.host, lobby.players.clone(), hands);
+        game.spectators = lobby.spectators.iter().copied().collect();
         let opening = game.opening();
         let entry = self.entry_mut(channel)?;
         entry.table = Table::Game(game);

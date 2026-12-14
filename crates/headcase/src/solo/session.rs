@@ -14,7 +14,9 @@ pub enum SoloError {
 impl std::fmt::Display for SoloError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
-            Self::AlreadyAsked => "You've had your question this turn. Make a guess (`guess <name>`) or say `skip`.",
+            Self::AlreadyAsked => {
+                "You've had your question this turn. Make a guess (`guess <name>`) or say `skip`."
+            }
             Self::AskFirst => "Ask a question first, then guess.",
             Self::NoHintsLeft => "That's every clue on file for this one. Time to guess!",
             Self::Over => "This game is over. Start another with `/headcase solo`.",
@@ -37,7 +39,15 @@ pub struct SoloGame {
 
 impl SoloGame {
     pub fn new(hand: Hand) -> Self {
-        Self { hand, turns: 0, assist: false, solved: false, gave_up: false, asked: false, log: Vec::new() }
+        Self {
+            hand,
+            turns: 0,
+            assist: false,
+            solved: false,
+            gave_up: false,
+            asked: false,
+            log: Vec::new(),
+        }
     }
 
     fn ensure_live(&self) -> Result<(), SoloError> {
@@ -54,7 +64,11 @@ impl SoloGame {
             return Err(SoloError::AlreadyAsked);
         }
         self.asked = true;
-        self.log.push(LogEntry::Question { text: question.to_string(), answer: None, answered_by: None });
+        self.log.push(LogEntry::Question {
+            text: question.to_string(),
+            answer: None,
+            answered_by: None,
+        });
         Ok(())
     }
 
@@ -65,13 +79,36 @@ impl SoloGame {
         }
     }
 
+    /// Check a guess is allowed now (before judging it).
+    pub fn can_guess(&self) -> Result<(), SoloError> {
+        self.ensure_live()?;
+        if !self.asked {
+            return Err(SoloError::AskFirst);
+        }
+        Ok(())
+    }
+
+    /// Take back an unanswered question (the oracle failed).
+    pub fn unask(&mut self) {
+        if matches!(
+            self.log.last(),
+            Some(LogEntry::Question { answer: None, .. })
+        ) {
+            self.log.pop();
+            self.asked = false;
+        }
+    }
+
     /// Guess (after a question or hint). Ends the turn; returns whether it was right.
     pub fn guess(&mut self, text: &str, correct: bool) -> Result<bool, SoloError> {
         self.ensure_live()?;
         if !self.asked {
             return Err(SoloError::AskFirst);
         }
-        self.log.push(LogEntry::Guess { text: text.to_string(), correct });
+        self.log.push(LogEntry::Guess {
+            text: text.to_string(),
+            correct,
+        });
         self.turns += 1;
         self.asked = false;
         self.solved = correct;
@@ -93,7 +130,13 @@ impl SoloGame {
         let shown: Vec<&String> = self
             .log
             .iter()
-            .filter_map(|e| if let LogEntry::Hint(h) = e { Some(h) } else { None })
+            .filter_map(|e| {
+                if let LogEntry::Hint(h) = e {
+                    Some(h)
+                } else {
+                    None
+                }
+            })
             .collect();
         let hint = self
             .hand

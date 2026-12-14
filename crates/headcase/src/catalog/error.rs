@@ -6,9 +6,15 @@ use std::fmt;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CatalogError {
     NoSuchDeck(String),
-    NoSuchCharacter { deck: String, character: String },
+    NoSuchCharacter {
+        deck: String,
+        character: String,
+    },
     NoSuchBundle(String),
-    DuplicateCharacter { deck: String, character: String },
+    DuplicateCharacter {
+        deck: String,
+        character: String,
+    },
     EmptyName,
     NoClues,
     /// A bundle named decks that don't exist.
@@ -21,7 +27,10 @@ impl fmt::Display for CatalogError {
         match self {
             Self::NoSuchDeck(d) => write!(f, "There's no deck called \"{d}\"."),
             Self::NoSuchCharacter { deck, character } => {
-                write!(f, "The {deck} deck has no character called \"{character}\".")
+                write!(
+                    f,
+                    "The {deck} deck has no character called \"{character}\"."
+                )
             }
             Self::NoSuchBundle(b) => write!(f, "There's no bundle called \"{b}\"."),
             Self::DuplicateCharacter { deck, character } => {

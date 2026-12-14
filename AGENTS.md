@@ -225,7 +225,7 @@ Run `bash scripts/devops-validate.sh` after any change and fix every `FAIL` befo
 
 ## Architecture
 
-**Rust Cargo workspace** — 6 independent Discord bots, each a crate under `crates/<botname>/`.
+**Rust Cargo workspace** — 7 independent Discord bots, each a crate under `crates/<botname>/`.
 
 ```
 Cargo.toml                  # workspace root
@@ -237,6 +237,7 @@ crates/
   djcova/                   # lib + bin
   ratbot/                   # lib + bin
   ragtime/                  # lib + bin (sqlx migrations in crates/ragtime/migrations/)
+  headcase/                 # lib + bin (decks in crates/headcase/decks/; tables created at startup)
 ```
 
 Per-bot module layout: `lib.rs` (wiring only) · `strategy.rs` · `<concern>.rs` · `main.rs`
@@ -255,6 +256,7 @@ Discord intents: `GUILD_MESSAGES | MESSAGE_CONTENT`. DJCova also needs `GUILD_VO
 | `djcova`    | Voice channel music streaming, YouTube queue per guild                            | `wiki/bots/DJCova.md`    |
 | `ratbot`    | Secret Santa organiser — sign-ups, matching, DM notifications                    | `wiki/bots/RatBot.md`    |
 | `ragtime`   | Trivia bot — Postgres question bank (foundation only; game logic is future work) | `wiki/bots/Ragtime.md`   |
+| `headcase`  | Hidden-character guessing game: private spectator board, admin decks, LLM solo mode | `wiki/bots/Headcase.md`  |
 
 ---
 

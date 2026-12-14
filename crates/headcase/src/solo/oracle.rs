@@ -84,7 +84,10 @@ pub fn parse_oracle_answer(raw: &str, hand: &Hand, assist: bool) -> anyhow::Resu
     };
     if assist && !note.is_empty() {
         let lead = base.to_string();
-        return Ok(Answer::Words(format!("{lead}. {}", note.chars().take(240).collect::<String>())));
+        return Ok(Answer::Words(format!(
+            "{lead}. {}",
+            note.chars().take(240).collect::<String>()
+        )));
     }
     Ok(base)
 }
@@ -125,9 +128,14 @@ impl LlmOracle {
             c.clues.join("; "),
             if assist { "|\"<a few words>\"" } else { "" },
         );
-        let mut req = GenerateRequest::new(vec![LlmMessage::system(system), LlmMessage::user(question)]);
+        let mut req =
+            GenerateRequest::new(vec![LlmMessage::system(system), LlmMessage::user(question)]);
         req.temperature = Some(0.2);
-        req.expected_output = ResponseSchema { format: OutputFormat::Json, json_schema: None, allowed_choices: vec![] };
+        req.expected_output = ResponseSchema {
+            format: OutputFormat::Json,
+            json_schema: None,
+            allowed_choices: vec![],
+        };
         req
     }
 }
@@ -136,14 +144,18 @@ impl LlmOracle {
 impl Oracle for LlmOracle {
     #[tracing::instrument(skip(self, hand, question))]
     async fn answer(&self, hand: &Hand, question: &str, assist: bool) -> anyhow::Result<Answer> {
-        let resp = self.llm.generate(Self::question_request(hand, question, assist)).await?;
+        let resp = self
+            .llm
+            .generate(Self::question_request(hand, question, assist))
+            .await?;
         parse_oracle_answer(&resp.text, hand, assist)
     }
 
     #[tracing::instrument(skip(self, hand, guess))]
     async fn same_character(&self, hand: &Hand, guess: &str) -> anyhow::Result<bool> {
         let c = &hand.character;
-        let prompt = format!(
+        let prompt =
+            format!(
             "In a guessing game the secret character is \"{}\" (also known as: {}; from \"{}\"). \
              The player guessed: \"\"\"{}\"\"\". Does the guess clearly name this same character? \
              Nicknames, real names and small misspellings count. A different character, even from \
@@ -155,7 +167,11 @@ impl Oracle for LlmOracle {
         );
         let mut req = GenerateRequest::new(vec![LlmMessage::user(prompt)]);
         req.temperature = Some(0.0);
-        req.expected_output = ResponseSchema { format: OutputFormat::Json, json_schema: None, allowed_choices: vec![] };
+        req.expected_output = ResponseSchema {
+            format: OutputFormat::Json,
+            json_schema: None,
+            allowed_choices: vec![],
+        };
         let resp = self.llm.generate(req).await?;
         Ok(resp.text.replace(' ', "").contains("\"match\":true"))
     }

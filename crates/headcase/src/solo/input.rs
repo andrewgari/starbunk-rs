@@ -12,7 +12,9 @@ pub enum SoloInput {
     Help,
 }
 
-const GUESS_PREFIXES: &[&str] = &["guess:", "guess ", "is it ", "am i ", "i'm ", "im ", "i am "];
+const GUESS_PREFIXES: &[&str] = &[
+    "guess:", "guess ", "is it ", "am i ", "i'm ", "im ", "i am ",
+];
 
 /// Classify a DM. Questions are anything that isn't a command; "am I X?" with
 /// a question mark is a question, without one it's a guess.
@@ -55,9 +57,15 @@ mod tests {
         assert_eq!(parse_input("give up!"), SoloInput::GiveUp);
         assert_eq!(parse_input("skip"), SoloInput::Skip);
         assert_eq!(parse_input("guess Thor"), SoloInput::Guess("Thor".into()));
-        assert_eq!(parse_input("Guess: Iron Man?"), SoloInput::Guess("Iron Man".into()));
+        assert_eq!(
+            parse_input("Guess: Iron Man?"),
+            SoloInput::Guess("Iron Man".into())
+        );
         assert_eq!(parse_input("Is it Loki"), SoloInput::Guess("Loki".into()));
-        assert_eq!(parse_input("I'm Batman."), SoloInput::Guess("Batman".into()));
+        assert_eq!(
+            parse_input("I'm Batman."),
+            SoloInput::Guess("Batman".into())
+        );
         assert_eq!(
             parse_input("Am I a villain?"),
             SoloInput::Question("Am I a villain?".into())

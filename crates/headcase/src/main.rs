@@ -1,4 +1,5 @@
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    Ok(())
+    let _telemetry = starbunk::telemetry::init("headcase")?;
+    headcase::run().await
 }

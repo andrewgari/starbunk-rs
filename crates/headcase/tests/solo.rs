@@ -2,7 +2,9 @@
 
 use headcase::catalog::Character;
 use headcase::game::{Answer, Hand};
-use headcase::solo::{judge_guess, parse_oracle_answer, scrub, LlmOracle, Oracle, SoloError, SoloGame};
+use headcase::solo::{
+    judge_guess, parse_oracle_answer, scrub, LlmOracle, Oracle, SoloError, SoloGame,
+};
 use starbunk::llm::{EmbedRequest, EmbedResponse, GenerateRequest, GenerateResponse, LlmService};
 use std::sync::{Arc, Mutex};
 
@@ -14,7 +16,11 @@ fn hand() -> Hand {
             id: "thor".into(),
             name: "Thor".into(),
             aliases: vec!["Thor Odinson".into()],
-            clues: vec!["Is a god".into(), "Wields a hammer".into(), "Has a brother".into()],
+            clues: vec![
+                "Is a god".into(),
+                "Wields a hammer".into(),
+                "Has a brother".into(),
+            ],
             obscure: false,
         },
         opening_clue: "Is a god".into(),
@@ -30,7 +36,11 @@ struct FakeLlm {
 impl LlmService for FakeLlm {
     async fn generate(&self, req: GenerateRequest) -> anyhow::Result<GenerateResponse> {
         self.seen.lock().unwrap().push(req);
-        Ok(GenerateResponse { text: self.reply.clone(), prompt_tokens: 0, completion_tokens: 0 })
+        Ok(GenerateResponse {
+            text: self.reply.clone(),
+            prompt_tokens: 0,
+            completion_tokens: 0,
+        })
     }
     async fn embed(&self, _req: EmbedRequest) -> anyhow::Result<EmbedResponse> {
         anyhow::bail!("unused")
@@ -38,7 +48,10 @@ impl LlmService for FakeLlm {
 }
 
 fn oracle(reply: &str) -> (Arc<FakeLlm>, LlmOracle) {
-    let llm = Arc::new(FakeLlm { reply: reply.into(), seen: Mutex::new(vec![]) });
+    let llm = Arc::new(FakeLlm {
+        reply: reply.into(),
+        seen: Mutex::new(vec![]),
+    });
     (llm.clone(), LlmOracle::new(llm))
 }
 
@@ -72,13 +85,25 @@ fn hints_skip_the_opening_clue_and_run_out() {
 #[test]
 fn oracle_answers_are_parsed_and_never_name_the_character() {
     let h = hand();
-    assert_eq!(parse_oracle_answer(r#"{"answer":"yes","note":"x"}"#, &h, false).unwrap(), Answer::Yes);
-    assert_eq!(parse_oracle_answer(r#"sure: {"answer":"No"}"#, &h, false).unwrap(), Answer::No);
-    let Answer::Words(w) = parse_oracle_answer(r#"{"answer":"not yes/no"}"#, &h, false).unwrap() else { panic!() };
-    assert!(w.contains("yes or no"));
-    let Answer::Words(w) =
-        parse_oracle_answer(r#"{"answer":"yes","note":"Thor Odinson swings Mjolnir."}"#, &h, true).unwrap()
+    assert_eq!(
+        parse_oracle_answer(r#"{"answer":"yes","note":"x"}"#, &h, false).unwrap(),
+        Answer::Yes
+    );
+    assert_eq!(
+        parse_oracle_answer(r#"sure: {"answer":"No"}"#, &h, false).unwrap(),
+        Answer::No
+    );
+    let Answer::Words(w) = parse_oracle_answer(r#"{"answer":"not yes/no"}"#, &h, false).unwrap()
     else {
+        panic!()
+    };
+    assert!(w.contains("yes or no"));
+    let Answer::Words(w) = parse_oracle_answer(
+        r#"{"answer":"yes","note":"Thor Odinson swings Mjolnir."}"#,
+        &h,
+        true,
+    )
+    .unwrap() else {
         panic!()
     };
     assert!(!w.to_lowercase().contains("thor"), "{w}");

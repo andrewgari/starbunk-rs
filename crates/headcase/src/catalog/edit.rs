@@ -47,7 +47,11 @@ impl Library {
     /// and the bundles that changed.
     pub fn remove_deck(&mut self, key: &str) -> Result<(Deck, Vec<Bundle>), CatalogError> {
         let id = self.deck_mut(key)?.id.clone();
-        let pos = self.decks.iter().position(|d| d.id == id).expect("found above");
+        let pos = self
+            .decks
+            .iter()
+            .position(|d| d.id == id)
+            .expect("found above");
         let deck = self.decks.remove(pos);
         let mut changed = Vec::new();
         for b in &mut self.bundles {
@@ -123,7 +127,12 @@ impl Library {
     }
 
     /// Pull a character from future deals (or put it back).
-    pub fn set_obscure(&mut self, deck: &str, who: &str, pulled: bool) -> Result<Deck, CatalogError> {
+    pub fn set_obscure(
+        &mut self,
+        deck: &str,
+        who: &str,
+        pulled: bool,
+    ) -> Result<Deck, CatalogError> {
         self.character_mut(deck, who)?.obscure = pulled;
         Ok(self.deck_mut(deck)?.clone())
     }
@@ -164,7 +173,11 @@ impl Library {
             .bundle(key)
             .map(|b| b.id.clone())
             .ok_or_else(|| CatalogError::NoSuchBundle(key.to_string()))?;
-        let pos = self.bundles.iter().position(|b| b.id == id).expect("found above");
+        let pos = self
+            .bundles
+            .iter()
+            .position(|b| b.id == id)
+            .expect("found above");
         Ok(self.bundles.remove(pos))
     }
 

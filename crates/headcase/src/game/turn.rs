@@ -40,11 +40,18 @@ impl Game {
     }
 
     /// Anyone but the asker answers the pending question `seq`.
-    pub fn answer(&mut self, answerer: UserId, seq: u64, answer: Answer) -> Result<Vec<GameEvent>, GameError> {
+    pub fn answer(
+        &mut self,
+        answerer: UserId,
+        seq: u64,
+        answer: Answer,
+    ) -> Result<Vec<GameEvent>, GameError> {
         if self.finished {
             return Err(GameError::Finished);
         }
-        let pending = self.pending_question().ok_or(GameError::NoQuestionToAnswer)?;
+        let pending = self
+            .pending_question()
+            .ok_or(GameError::NoQuestionToAnswer)?;
         if pending != seq {
             return Err(GameError::StaleButton);
         }
@@ -55,17 +62,45 @@ impl Game {
         self.answered = true;
         let p = &mut self.players[self.current];
         let mut question = String::new();
-        if let Some(LogEntry::Question { text, answer: a, answered_by }) = p.log.last_mut() {
+        if let Some(LogEntry::Question {
+            text,
+            answer: a,
+            answered_by,
+        }) = p.log.last_mut()
+        {
             *a = Some(answer.clone());
             *answered_by = Some(answerer);
             question = text.clone();
         }
-        Ok(vec![GameEvent::Answered { player: asker, answerer, question, answer }])
+        Ok(vec![GameEvent::Answered {
+            player: asker,
+            answerer,
+            question,
+            answer,
+        }])
+    }
+
+    /// Check that `user` may guess now, and return their hand for judging.
+    /// The caller judges without the lock held, then calls [`Game::guess`].
+    pub fn can_guess(&self, user: UserId) -> Result<super::Hand, GameError> {
+        self.ensure_on_turn(user)?;
+        if self.asked.is_none() {
+            return Err(GameError::AskFirst);
+        }
+        if !self.answered {
+            return Err(GameError::WaitForAnswer);
+        }
+        Ok(self.current_player().hand.clone())
     }
 
     /// The player on turn guesses. `correct` comes from the caller's judge
     /// (local match, optionally confirmed by an LLM). Ends the turn.
-    pub fn guess(&mut self, user: UserId, text: &str, correct: bool) -> Result<Vec<GameEvent>, GameError> {
+    pub fn guess(
+        &mut self,
+        user: UserId,
+        text: &str,
+        correct: bool,
+    ) -> Result<Vec<GameEvent>, GameError> {
         self.ensure_on_turn(user)?;
         if self.asked.is_none() {
             return Err(GameError::AskFirst);
@@ -75,16 +110,27 @@ impl Game {
         }
         let i = self.current;
         let p = &mut self.players[i];
-        p.log.push(LogEntry::Guess { text: text.trim().to_string(), correct });
+        p.log.push(LogEntry::Guess {
+            text: text.trim().to_string(),
+            correct,
+        });
         p.turns += 1;
-        let mut events = vec![GameEvent::Guessed { player: user, guess: text.trim().to_string(), correct }];
+        let mut events = vec![GameEvent::Guessed {
+            player: user,
+            guess: text.trim().to_string(),
+            correct,
+        }];
         if correct {
             p.solved = true;
             let turns = p.turns;
             let others = self.players.iter().any(|q| q.active());
             let assist_starts = others && !self.assist;
             self.assist |= others;
-            events.push(GameEvent::Solved { player: user, turns, assist_starts });
+            events.push(GameEvent::Solved {
+                player: user,
+                turns,
+                assist_starts,
+            });
         }
         events.extend(self.advance());
         Ok(events)
@@ -143,7 +189,10 @@ impl Game {
 
     fn finish(&mut self, ended_early: bool) -> Vec<GameEvent> {
         self.finished = true;
-        vec![GameEvent::Finished { rows: self.final_rows(), ended_early }]
+        vec![GameEvent::Finished {
+            rows: self.final_rows(),
+            ended_early,
+        }]
     }
 
     /// Move to the next active player, or finish when nobody is left.
@@ -159,7 +208,11 @@ impl Game {
             Some(i) => {
                 self.current = i;
                 let p = &self.players[i];
-                vec![GameEvent::TurnStarted { player: p.user, turn: p.turns + 1, assist: self.assist }]
+                vec![GameEvent::TurnStarted {
+                    player: p.user,
+                    turn: p.turns + 1,
+                    assist: self.assist,
+                }]
             }
         }
     }

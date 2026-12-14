@@ -45,7 +45,10 @@ impl Librarian {
     /// Load everything from `store`.
     pub async fn load(store: Arc<dyn CatalogStore>) -> anyhow::Result<Self> {
         let lib = store.load().await?;
-        Ok(Self { lib: RwLock::new(lib), store })
+        Ok(Self {
+            lib: RwLock::new(lib),
+            store,
+        })
     }
 
     /// A snapshot of the library (cheap enough: a few hundred characters).
@@ -65,26 +68,30 @@ impl Librarian {
         let s = &self.store;
         let saved = match &changed {
             Changed::Deck(d) => s.save_deck(d).await,
-            Changed::DeckGone(id, bundles) => async {
-                s.delete_deck(id).await?;
-                for b in bundles {
-                    s.save_bundle(b).await?;
+            Changed::DeckGone(id, bundles) => {
+                async {
+                    s.delete_deck(id).await?;
+                    for b in bundles {
+                        s.save_bundle(b).await?;
+                    }
+                    Ok(())
                 }
-                Ok(())
+                .await
             }
-            .await,
             Changed::Bundle(b) => s.save_bundle(b).await,
             Changed::BundleGone(id) => s.delete_bundle(id).await,
-            Changed::Many(incoming) => async {
-                for d in &incoming.decks {
-                    s.save_deck(d).await?;
+            Changed::Many(incoming) => {
+                async {
+                    for d in &incoming.decks {
+                        s.save_deck(d).await?;
+                    }
+                    for b in &incoming.bundles {
+                        s.save_bundle(b).await?;
+                    }
+                    Ok(())
                 }
-                for b in &incoming.bundles {
-                    s.save_bundle(b).await?;
-                }
-                Ok(())
+                .await
             }
-            .await,
         };
         if let Err(e) = saved {
             tracing::error!(bot = "headcase", err = %e, "library save failed");
@@ -117,8 +124,15 @@ impl Librarian {
         Ok(out.expect("set on success"))
     }
 
-    pub async fn add_character(&self, deck: &str, name: &str, clues: Vec<String>, aliases: Vec<String>) -> Result<Deck, EditError> {
-        self.deck_edit(|l| l.add_character(deck, name, clues, aliases)).await
+    pub async fn add_character(
+        &self,
+        deck: &str,
+        name: &str,
+        clues: Vec<String>,
+        aliases: Vec<String>,
+    ) -> Result<Deck, EditError> {
+        self.deck_edit(|l| l.add_character(deck, name, clues, aliases))
+            .await
     }
 
     pub async fn remove_character(&self, deck: &str, who: &str) -> Result<Deck, EditError> {
@@ -129,11 +143,19 @@ impl Librarian {
         self.deck_edit(|l| l.add_clue(deck, who, clue)).await
     }
 
-    pub async fn set_obscure(&self, deck: &str, who: &str, pulled: bool) -> Result<Deck, EditError> {
+    pub async fn set_obscure(
+        &self,
+        deck: &str,
+        who: &str,
+        pulled: bool,
+    ) -> Result<Deck, EditError> {
         self.deck_edit(|l| l.set_obscure(deck, who, pulled)).await
     }
 
-    async fn deck_edit(&self, f: impl FnOnce(&mut Library) -> Result<Deck, CatalogError>) -> Result<Deck, EditError> {
+    async fn deck_edit(
+        &self,
+        f: impl FnOnce(&mut Library) -> Result<Deck, CatalogError>,
+    ) -> Result<Deck, EditError> {
         let mut out = None;
         self.apply(|l| {
             let d = f(l)?;

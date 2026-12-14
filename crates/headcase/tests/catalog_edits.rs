@@ -71,7 +71,10 @@ fn bundles_must_name_real_decks_and_follow_deck_removal() {
         Err(CatalogError::UnknownDecks(vec!["nope".into()]))
     );
     let b = lib
-        .save_bundle("Mix", &["Marvel movies".into(), "dc".into(), "marvel".into()])
+        .save_bundle(
+            "Mix",
+            &["Marvel movies".into(), "dc".into(), "marvel".into()],
+        )
         .unwrap();
     assert_eq!(b.decks, ["marvel", "dc"]);
     let (_, changed) = lib.remove_deck("dc").unwrap();
@@ -85,7 +88,10 @@ fn bundles_must_name_real_decks_and_follow_deck_removal() {
 fn import_merges_by_id_and_round_trips_export() {
     let mut lib = tiny();
     let exported = serde_json::to_string(&builtin_library()).unwrap();
-    assert!(exported.contains("\"chars\""), "export keeps the prototype's key");
+    assert!(
+        exported.contains("\"chars\""),
+        "export keeps the prototype's key"
+    );
     let incoming = Library::parse_import(&exported).unwrap();
     let summary = lib.import(incoming.clone());
     assert_eq!(summary.decks_added, incoming.decks.len());

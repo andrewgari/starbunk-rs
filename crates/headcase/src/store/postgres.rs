@@ -29,7 +29,10 @@ impl PgCatalogStore {
                 id TEXT PRIMARY KEY, body JSONB NOT NULL,
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT now())",
         ] {
-            sqlx::query(ddl).execute(&pool).await.context("create headcase tables")?;
+            sqlx::query(ddl)
+                .execute(&pool)
+                .await
+                .context("create headcase tables")?;
         }
         let store = Self { pool };
         if seed {
@@ -47,14 +50,22 @@ impl PgCatalogStore {
                 for b in &lib.bundles {
                     store.save_bundle(b).await?;
                 }
-                tracing::info!(bot = "headcase", decks = lib.decks.len(), "seeded built-in decks");
+                tracing::info!(
+                    bot = "headcase",
+                    decks = lib.decks.len(),
+                    "seeded built-in decks"
+                );
             }
         }
         Ok(store)
     }
 
     async fn upsert(&self, sql: &'static str, id: &str, body: String) -> anyhow::Result<()> {
-        sqlx::query(sql).bind(id).bind(body).execute(&self.pool).await?;
+        sqlx::query(sql)
+            .bind(id)
+            .bind(body)
+            .execute(&self.pool)
+            .await?;
         Ok(())
     }
 
@@ -73,7 +84,9 @@ impl PgCatalogStore {
 macro_rules! upsert_sql {
     ($table:literal) => {
         concat!(
-            "INSERT INTO ", $table, " (id, body, updated_at) VALUES ($1, $2::jsonb, now()) ",
+            "INSERT INTO ",
+            $table,
+            " (id, body, updated_at) VALUES ($1, $2::jsonb, now()) ",
             "ON CONFLICT (id) DO UPDATE SET body = EXCLUDED.body, updated_at = now()"
         )
     };
@@ -84,28 +97,48 @@ impl CatalogStore for PgCatalogStore {
     #[tracing::instrument(skip(self))]
     async fn load(&self) -> anyhow::Result<Library> {
         let mut lib = Library::default();
-        for body in self.bodies("SELECT body::text FROM headcase_decks ORDER BY id").await? {
-            lib.decks.push(serde_json::from_str(&body).context("bad deck row")?);
+        for body in self
+            .bodies("SELECT body::text FROM headcase_decks ORDER BY id")
+            .await?
+        {
+            lib.decks
+                .push(serde_json::from_str(&body).context("bad deck row")?);
         }
-        for body in self.bodies("SELECT body::text FROM headcase_bundles ORDER BY id").await? {
-            lib.bundles.push(serde_json::from_str(&body).context("bad bundle row")?);
+        for body in self
+            .bodies("SELECT body::text FROM headcase_bundles ORDER BY id")
+            .await?
+        {
+            lib.bundles
+                .push(serde_json::from_str(&body).context("bad bundle row")?);
         }
         Ok(lib)
     }
 
     async fn save_deck(&self, deck: &Deck) -> anyhow::Result<()> {
-        self.upsert(upsert_sql!("headcase_decks"), &deck.id, serde_json::to_string(deck)?).await
+        self.upsert(
+            upsert_sql!("headcase_decks"),
+            &deck.id,
+            serde_json::to_string(deck)?,
+        )
+        .await
     }
 
     async fn delete_deck(&self, id: &str) -> anyhow::Result<()> {
-        self.delete("DELETE FROM headcase_decks WHERE id = $1", id).await
+        self.delete("DELETE FROM headcase_decks WHERE id = $1", id)
+            .await
     }
 
     async fn save_bundle(&self, bundle: &Bundle) -> anyhow::Result<()> {
-        self.upsert(upsert_sql!("headcase_bundles"), &bundle.id, serde_json::to_string(bundle)?).await
+        self.upsert(
+            upsert_sql!("headcase_bundles"),
+            &bundle.id,
+            serde_json::to_string(bundle)?,
+        )
+        .await
     }
 
     async fn delete_bundle(&self, id: &str) -> anyhow::Result<()> {
-        self.delete("DELETE FROM headcase_bundles WHERE id = $1", id).await
+        self.delete("DELETE FROM headcase_bundles WHERE id = $1", id)
+            .await
     }
 }
