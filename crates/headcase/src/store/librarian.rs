@@ -58,13 +58,13 @@ impl Librarian {
 
     /// Apply `edit` in memory, then persist what it changed. The write lock
     /// is held across the store call so concurrent edits stay ordered.
-    async fn apply(
+    async fn apply<T>(
         &self,
-        edit: impl FnOnce(&mut Library) -> Result<Changed, CatalogError>,
-    ) -> Result<(), EditError> {
+        edit: impl FnOnce(&mut Library) -> Result<(Changed, T), CatalogError>,
+    ) -> Result<T, EditError> {
         let mut lib = self.lib.write().await;
         let mut draft = lib.clone();
-        let changed = edit(&mut draft).map_err(EditError::Refused)?;
+        let (changed, out) = edit(&mut draft).map_err(EditError::Refused)?;
         let s = &self.store;
         let saved = match &changed {
             Changed::Deck(d) => s.save_deck(d).await,
@@ -98,30 +98,24 @@ impl Librarian {
             return Err(EditError::Storage(e));
         }
         *lib = draft;
-        Ok(())
+        Ok(out)
     }
 
     pub async fn save_deck(&self, name: &str, blurb: &str) -> Result<Deck, EditError> {
-        let mut out = None;
         self.apply(|l| {
             let d = l.save_deck(name, blurb)?;
-            out = Some(d.clone());
-            Ok(Changed::Deck(d))
+            Ok((Changed::Deck(d.clone()), d))
         })
-        .await?;
-        Ok(out.expect("set on success"))
+        .await
     }
 
     pub async fn remove_deck(&self, deck: &str) -> Result<Deck, EditError> {
-        let mut out = None;
         self.apply(|l| {
             let (d, bundles) = l.remove_deck(deck)?;
             let id = d.id.clone();
-            out = Some(d);
-            Ok(Changed::DeckGone(id, bundles))
+            Ok((Changed::DeckGone(id, bundles), d))
         })
-        .await?;
-        Ok(out.expect("set on success"))
+        .await
     }
 
     pub async fn add_character(
@@ -156,48 +150,37 @@ impl Librarian {
         &self,
         f: impl FnOnce(&mut Library) -> Result<Deck, CatalogError>,
     ) -> Result<Deck, EditError> {
-        let mut out = None;
         self.apply(|l| {
             let d = f(l)?;
-            out = Some(d.clone());
-            Ok(Changed::Deck(d))
+            Ok((Changed::Deck(d.clone()), d))
         })
-        .await?;
-        Ok(out.expect("set on success"))
+        .await
     }
 
     pub async fn save_bundle(&self, name: &str, decks: &[String]) -> Result<Bundle, EditError> {
-        let mut out = None;
         self.apply(|l| {
             let b = l.save_bundle(name, decks)?;
-            out = Some(b.clone());
-            Ok(Changed::Bundle(b))
+            Ok((Changed::Bundle(b.clone()), b))
         })
-        .await?;
-        Ok(out.expect("set on success"))
+        .await
     }
 
     pub async fn remove_bundle(&self, bundle: &str) -> Result<Bundle, EditError> {
-        let mut out = None;
         self.apply(|l| {
             let b = l.remove_bundle(bundle)?;
-            out = Some(b.clone());
-            Ok(Changed::BundleGone(b.id))
+            Ok((Changed::BundleGone(b.id.clone()), b))
         })
-        .await?;
-        Ok(out.expect("set on success"))
+        .await
     }
 
     /// Merge uploaded library JSON.
     pub async fn import_json(&self, json: &str) -> Result<ImportSummary, EditError> {
         let incoming = Library::parse_import(json).map_err(EditError::Refused)?;
-        let mut out = None;
         self.apply(|l| {
-            out = Some(l.import(incoming.clone()));
-            Ok(Changed::Many(incoming))
+            let summary = l.import(incoming.clone());
+            Ok((Changed::Many(incoming), summary))
         })
-        .await?;
-        Ok(out.expect("set on success"))
+        .await
     }
 
     /// The whole library as pretty JSON (for `/headcase-admin export`).
