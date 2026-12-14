@@ -1514,6 +1514,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "headcase"
+version = "2026.0.1"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "rand 0.8.6",
+ "serde",
+ "serde_json",
+ "serenity",
+ "sqlx",
+ "starbunk",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "heck"
 version = "0.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

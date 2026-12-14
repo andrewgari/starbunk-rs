@@ -1,0 +1,1636 @@
+{
+  "decks": [
+    {
+      "id": "marvel",
+      "name": "Marvel movies",
+      "blurb": "Heroes and villains from the big-screen Marvel films",
+      "chars": [
+        {
+          "id": "iron-man",
+          "name": "Iron Man",
+          "aliases": [
+            "Tony Stark",
+            "Tony"
+          ],
+          "clues": [
+            "Is a genius inventor",
+            "Is a billionaire",
+            "Wears a suit of armor"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "captain-america",
+          "name": "Captain America",
+          "aliases": [
+            "Steve Rogers",
+            "Cap",
+            "Steve"
+          ],
+          "clues": [
+            "Carries a shield",
+            "Fought in World War II",
+            "Is a super soldier"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "thor",
+          "name": "Thor",
+          "aliases": [
+            "Thor Odinson"
+          ],
+          "clues": [
+            "Is a god",
+            "Wields a hammer",
+            "Has a brother who causes trouble"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "hulk",
+          "name": "Hulk",
+          "aliases": [
+            "Bruce Banner",
+            "The Hulk",
+            "Banner"
+          ],
+          "clues": [
+            "Is a scientist",
+            "Has a famous temper",
+            "Transforms when stressed"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "black-widow",
+          "name": "Black Widow",
+          "aliases": [
+            "Natasha Romanoff",
+            "Natasha"
+          ],
+          "clues": [
+            "Is a spy",
+            "Was trained in Russia",
+            "Is a founding Avenger"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "spider-man",
+          "name": "Spider-Man",
+          "aliases": [
+            "Peter Parker",
+            "Spiderman",
+            "Spider Man"
+          ],
+          "clues": [
+            "Is a teenager in the movies",
+            "Lives in New York",
+            "Got powers from a bite"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "black-panther",
+          "name": "Black Panther",
+          "aliases": [
+            "T'Challa",
+            "TChalla"
+          ],
+          "clues": [
+            "Is a king",
+            "Rules a hidden nation",
+            "Wears a vibranium suit"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "doctor-strange",
+          "name": "Doctor Strange",
+          "aliases": [
+            "Stephen Strange",
+            "Dr Strange",
+            "Dr. Strange"
+          ],
+          "clues": [
+            "Was a surgeon",
+            "Uses magic",
+            "Wears a cape"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "loki",
+          "name": "Loki",
+          "aliases": [
+            "Loki Laufeyson"
+          ],
+          "clues": [
+            "Is a trickster",
+            "Is adopted",
+            "Can shapeshift"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "thanos",
+          "name": "Thanos",
+          "aliases": [],
+          "clues": [
+            "Is a villain",
+            "Collects powerful stones",
+            "Wants to wipe out half of all life"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "groot",
+          "name": "Groot",
+          "aliases": [],
+          "clues": [
+            "Isn't human",
+            "Has a tiny vocabulary",
+            "Travels through space"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "rocket",
+          "name": "Rocket",
+          "aliases": [
+            "Rocket Raccoon"
+          ],
+          "clues": [
+            "Is an animal",
+            "Loves weapons and explosives",
+            "Travels through space"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "star-lord",
+          "name": "Star-Lord",
+          "aliases": [
+            "Peter Quill",
+            "Starlord",
+            "Star Lord",
+            "Quill"
+          ],
+          "clues": [
+            "Loves 80s music",
+            "Was taken from Earth as a kid",
+            "Leads a team of misfits"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "scarlet-witch",
+          "name": "Scarlet Witch",
+          "aliases": [
+            "Wanda Maximoff",
+            "Wanda"
+          ],
+          "clues": [
+            "Has a twin brother",
+            "Uses magic",
+            "Can rewrite reality"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "ant-man",
+          "name": "Ant-Man",
+          "aliases": [
+            "Scott Lang",
+            "Antman",
+            "Ant Man"
+          ],
+          "clues": [
+            "Is a former thief",
+            "Can shrink",
+            "Has a daughter he adores"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "captain-marvel",
+          "name": "Captain Marvel",
+          "aliases": [
+            "Carol Danvers",
+            "Carol"
+          ],
+          "clues": [
+            "Was a pilot",
+            "Can fly",
+            "Is one of the strongest heroes"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "hawkeye",
+          "name": "Hawkeye",
+          "aliases": [
+            "Clint Barton"
+          ],
+          "clues": [
+            "Uses a bow",
+            "Is a founding Avenger",
+            "Has no superpowers"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "nick-fury",
+          "name": "Nick Fury",
+          "aliases": [
+            "Fury"
+          ],
+          "clues": [
+            "Wears an eye patch",
+            "Runs a spy agency",
+            "Recruits heroes"
+          ],
+          "obscure": false
+        }
+      ]
+    },
+    {
+      "id": "dc",
+      "name": "DC heroes and villains",
+      "blurb": "Gotham, Metropolis and the Justice League",
+      "chars": [
+        {
+          "id": "batman",
+          "name": "Batman",
+          "aliases": [
+            "Bruce Wayne",
+            "The Batman"
+          ],
+          "clues": [
+            "Wears a cape",
+            "Is a detective",
+            "Has a famous sidekick"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "superman",
+          "name": "Superman",
+          "aliases": [
+            "Clark Kent",
+            "Kal-El"
+          ],
+          "clues": [
+            "Wears a cape",
+            "Is an alien",
+            "Works as a reporter"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "wonder-woman",
+          "name": "Wonder Woman",
+          "aliases": [
+            "Diana Prince",
+            "Diana"
+          ],
+          "clues": [
+            "Is a princess",
+            "Carries a lasso",
+            "Grew up on an island"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "the-flash",
+          "name": "The Flash",
+          "aliases": [
+            "Barry Allen",
+            "Flash"
+          ],
+          "clues": [
+            "Is super fast",
+            "Works with crime scenes",
+            "Wears red"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "aquaman",
+          "name": "Aquaman",
+          "aliases": [
+            "Arthur Curry"
+          ],
+          "clues": [
+            "Is a king",
+            "Can talk to sea creatures",
+            "Carries a trident"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "green-lantern",
+          "name": "Green Lantern",
+          "aliases": [
+            "Hal Jordan"
+          ],
+          "clues": [
+            "Wears a ring",
+            "Was a test pilot",
+            "Is part of a space police force"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "the-joker",
+          "name": "The Joker",
+          "aliases": [
+            "Joker"
+          ],
+          "clues": [
+            "Is a villain",
+            "Wears makeup",
+            "Loves a good joke"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "harley-quinn",
+          "name": "Harley Quinn",
+          "aliases": [
+            "Harley"
+          ],
+          "clues": [
+            "Was a psychiatrist",
+            "Carries a big mallet",
+            "Is a villain who sometimes helps heroes"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "catwoman",
+          "name": "Catwoman",
+          "aliases": [
+            "Selina Kyle"
+          ],
+          "clues": [
+            "Is a thief",
+            "Wears a mask",
+            "Has a flirty rivalry with a hero"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "robin",
+          "name": "Robin",
+          "aliases": [
+            "Dick Grayson"
+          ],
+          "clues": [
+            "Is a sidekick",
+            "Was a circus acrobat",
+            "Wears a mask"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "lex-luthor",
+          "name": "Lex Luthor",
+          "aliases": [
+            "Lex",
+            "Luthor"
+          ],
+          "clues": [
+            "Is a villain",
+            "Is a billionaire",
+            "Is bald"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "alfred-pennyworth",
+          "name": "Alfred Pennyworth",
+          "aliases": [
+            "Alfred"
+          ],
+          "clues": [
+            "Is a butler",
+            "Is British",
+            "Keeps a big secret"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "the-penguin",
+          "name": "The Penguin",
+          "aliases": [
+            "Penguin",
+            "Oswald Cobblepot"
+          ],
+          "clues": [
+            "Is a crime boss",
+            "Carries an umbrella",
+            "Is named after an animal"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "poison-ivy",
+          "name": "Poison Ivy",
+          "aliases": [
+            "Pamela Isley",
+            "Ivy"
+          ],
+          "clues": [
+            "Is a villain",
+            "Controls plants",
+            "Is a scientist"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "cyborg",
+          "name": "Cyborg",
+          "aliases": [
+            "Victor Stone"
+          ],
+          "clues": [
+            "Is part machine",
+            "Is on a superhero team",
+            "Was a star athlete"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "shazam",
+          "name": "Shazam",
+          "aliases": [
+            "Billy Batson",
+            "Captain Marvel"
+          ],
+          "clues": [
+            "Is secretly a kid",
+            "Gets powers from a magic word",
+            "Wears a lightning bolt"
+          ],
+          "obscure": false
+        }
+      ]
+    },
+    {
+      "id": "pokemon",
+      "name": "Pokémon, first generation",
+      "blurb": "The original 151",
+      "chars": [
+        {
+          "id": "pikachu",
+          "name": "Pikachu",
+          "aliases": [],
+          "clues": [
+            "Is yellow",
+            "Uses electric attacks",
+            "Is a mascot"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "bulbasaur",
+          "name": "Bulbasaur",
+          "aliases": [],
+          "clues": [
+            "Is a starter Pokémon",
+            "Has a plant on its back",
+            "Is number 1 in the Pokédex"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "charmander",
+          "name": "Charmander",
+          "aliases": [],
+          "clues": [
+            "Is a starter Pokémon",
+            "Has a flame on its tail",
+            "Is a lizard"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "squirtle",
+          "name": "Squirtle",
+          "aliases": [],
+          "clues": [
+            "Is a starter Pokémon",
+            "Is a turtle",
+            "Shoots water"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "charizard",
+          "name": "Charizard",
+          "aliases": [],
+          "clues": [
+            "Can fly",
+            "Breathes fire",
+            "Looks like a dragon"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "jigglypuff",
+          "name": "Jigglypuff",
+          "aliases": [],
+          "clues": [
+            "Is pink",
+            "Sings people to sleep",
+            "Is round"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "meowth",
+          "name": "Meowth",
+          "aliases": [],
+          "clues": [
+            "Can talk like a human",
+            "Works for a villain team",
+            "Is a cat"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "psyduck",
+          "name": "Psyduck",
+          "aliases": [],
+          "clues": [
+            "Is yellow",
+            "Gets headaches",
+            "Is a duck"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "snorlax",
+          "name": "Snorlax",
+          "aliases": [],
+          "clues": [
+            "Sleeps a lot",
+            "Blocks roads",
+            "Is huge"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "mewtwo",
+          "name": "Mewtwo",
+          "aliases": [],
+          "clues": [
+            "Was made in a lab",
+            "Is a Psychic type",
+            "Is legendary"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "mew",
+          "name": "Mew",
+          "aliases": [],
+          "clues": [
+            "Is very rare",
+            "Is pink",
+            "Is a Psychic type"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "eevee",
+          "name": "Eevee",
+          "aliases": [],
+          "clues": [
+            "Can evolve into many forms",
+            "Is brown and fluffy",
+            "Is a Normal type"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "gengar",
+          "name": "Gengar",
+          "aliases": [],
+          "clues": [
+            "Is a Ghost type",
+            "Is purple",
+            "Has a big grin"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "magikarp",
+          "name": "Magikarp",
+          "aliases": [],
+          "clues": [
+            "Is a fish",
+            "Is famously weak",
+            "Evolves into something powerful"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "gyarados",
+          "name": "Gyarados",
+          "aliases": [],
+          "clues": [
+            "Is a sea serpent",
+            "Is very aggressive",
+            "Evolves from something weak"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "onix",
+          "name": "Onix",
+          "aliases": [],
+          "clues": [
+            "Is made of rocks",
+            "Is a giant snake",
+            "Belongs to a gym leader in the anime"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "ditto",
+          "name": "Ditto",
+          "aliases": [],
+          "clues": [
+            "Can transform",
+            "Is pink",
+            "Looks like a blob"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "slowpoke",
+          "name": "Slowpoke",
+          "aliases": [],
+          "clues": [
+            "Is very slow",
+            "Is pink",
+            "Has a long tail"
+          ],
+          "obscure": false
+        }
+      ]
+    },
+    {
+      "id": "nintendo",
+      "name": "Nintendo all-stars",
+      "blurb": "Mario, Zelda, Kirby and friends",
+      "chars": [
+        {
+          "id": "mario",
+          "name": "Mario",
+          "aliases": [
+            "Super Mario",
+            "Mario Mario"
+          ],
+          "clues": [
+            "Wears a hat",
+            "Has a mustache",
+            "Is a plumber"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "luigi",
+          "name": "Luigi",
+          "aliases": [],
+          "clues": [
+            "Has a mustache",
+            "Is a younger brother",
+            "Is scared of ghosts"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "princess-peach",
+          "name": "Princess Peach",
+          "aliases": [
+            "Peach"
+          ],
+          "clues": [
+            "Is royalty",
+            "Wears pink",
+            "Gets kidnapped a lot"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "bowser",
+          "name": "Bowser",
+          "aliases": [
+            "King Koopa"
+          ],
+          "clues": [
+            "Is a villain",
+            "Is a king",
+            "Breathes fire"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "yoshi",
+          "name": "Yoshi",
+          "aliases": [],
+          "clues": [
+            "Is a dinosaur",
+            "Eats enemies with its tongue",
+            "Is green"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "donkey-kong",
+          "name": "Donkey Kong",
+          "aliases": [
+            "DK"
+          ],
+          "clues": [
+            "Is an ape",
+            "Wears a tie",
+            "Loves bananas"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "link",
+          "name": "Link",
+          "aliases": [],
+          "clues": [
+            "Carries a sword",
+            "Wears green",
+            "Barely talks"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "princess-zelda",
+          "name": "Princess Zelda",
+          "aliases": [
+            "Zelda"
+          ],
+          "clues": [
+            "Is royalty",
+            "Has magic powers",
+            "Has a whole series named after her"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "ganondorf",
+          "name": "Ganondorf",
+          "aliases": [
+            "Ganon"
+          ],
+          "clues": [
+            "Is a villain",
+            "Has red hair",
+            "Can turn into a beast"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "samus-aran",
+          "name": "Samus Aran",
+          "aliases": [
+            "Samus"
+          ],
+          "clues": [
+            "Wears a power suit",
+            "Is a bounty hunter",
+            "Fights alien creatures"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "kirby",
+          "name": "Kirby",
+          "aliases": [],
+          "clues": [
+            "Is pink",
+            "Swallows enemies",
+            "Copies abilities"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "fox-mccloud",
+          "name": "Fox McCloud",
+          "aliases": [
+            "Fox"
+          ],
+          "clues": [
+            "Is a pilot",
+            "Is an animal",
+            "Leads a team"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "isabelle",
+          "name": "Isabelle",
+          "aliases": [],
+          "clues": [
+            "Is a dog",
+            "Works as an assistant",
+            "Is always cheerful"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "wario",
+          "name": "Wario",
+          "aliases": [],
+          "clues": [
+            "Has a mustache",
+            "Is greedy",
+            "Wears yellow"
+          ],
+          "obscure": false
+        }
+      ]
+    },
+    {
+      "id": "starwars",
+      "name": "Star Wars",
+      "blurb": "A galaxy far, far away",
+      "chars": [
+        {
+          "id": "luke-skywalker",
+          "name": "Luke Skywalker",
+          "aliases": [
+            "Luke"
+          ],
+          "clues": [
+            "Uses a lightsaber",
+            "Grew up on a farm",
+            "Has a famous father"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "darth-vader",
+          "name": "Darth Vader",
+          "aliases": [
+            "Vader",
+            "Anakin Skywalker",
+            "Anakin"
+          ],
+          "clues": [
+            "Wears a black mask",
+            "Is a villain",
+            "Breathes loudly"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "princess-leia",
+          "name": "Princess Leia",
+          "aliases": [
+            "Leia",
+            "Leia Organa"
+          ],
+          "clues": [
+            "Is royalty",
+            "Leads a rebellion",
+            "Has iconic hair"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "han-solo",
+          "name": "Han Solo",
+          "aliases": [
+            "Han"
+          ],
+          "clues": [
+            "Is a smuggler",
+            "Flies a famous ship",
+            "Has a furry co-pilot"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "chewbacca",
+          "name": "Chewbacca",
+          "aliases": [
+            "Chewie"
+          ],
+          "clues": [
+            "Is very tall",
+            "Is covered in fur",
+            "Doesn't speak English"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "yoda",
+          "name": "Yoda",
+          "aliases": [],
+          "clues": [
+            "Is small",
+            "Is green",
+            "Speaks in a strange word order"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "obi-wan-kenobi",
+          "name": "Obi-Wan Kenobi",
+          "aliases": [
+            "Obi-Wan",
+            "Obi Wan",
+            "Ben Kenobi"
+          ],
+          "clues": [
+            "Uses a lightsaber",
+            "Is a mentor",
+            "Lived as a hermit in the desert"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "r2-d2",
+          "name": "R2-D2",
+          "aliases": [
+            "R2",
+            "Artoo"
+          ],
+          "clues": [
+            "Is a robot",
+            "Beeps instead of talking",
+            "Is short"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "c-3po",
+          "name": "C-3PO",
+          "aliases": [
+            "Threepio",
+            "C3PO"
+          ],
+          "clues": [
+            "Is a robot",
+            "Speaks many languages",
+            "Is gold"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "grogu",
+          "name": "Grogu",
+          "aliases": [
+            "Baby Yoda",
+            "The Child"
+          ],
+          "clues": [
+            "Is small",
+            "Is green",
+            "Is a baby"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "boba-fett",
+          "name": "Boba Fett",
+          "aliases": [
+            "Boba"
+          ],
+          "clues": [
+            "Is a bounty hunter",
+            "Wears a helmet",
+            "Has a jetpack"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "the-mandalorian",
+          "name": "The Mandalorian",
+          "aliases": [
+            "Mando",
+            "Din Djarin"
+          ],
+          "clues": [
+            "Is a bounty hunter",
+            "Never takes off his helmet",
+            "Protects a child"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "emperor-palpatine",
+          "name": "Emperor Palpatine",
+          "aliases": [
+            "Palpatine",
+            "The Emperor",
+            "Darth Sidious"
+          ],
+          "clues": [
+            "Is a villain",
+            "Shoots lightning",
+            "Is a politician"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "kylo-ren",
+          "name": "Kylo Ren",
+          "aliases": [
+            "Ben Solo",
+            "Kylo"
+          ],
+          "clues": [
+            "Wears a mask",
+            "Has a temper",
+            "Has a famous grandfather"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "rey",
+          "name": "Rey",
+          "aliases": [],
+          "clues": [
+            "Grew up scavenging",
+            "Uses a lightsaber",
+            "Doesn't know her family at first"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "jabba-the-hutt",
+          "name": "Jabba the Hutt",
+          "aliases": [
+            "Jabba"
+          ],
+          "clues": [
+            "Is a crime boss",
+            "Is huge",
+            "Barely moves"
+          ],
+          "obscure": false
+        }
+      ]
+    },
+    {
+      "id": "lotr",
+      "name": "The Lord of the Rings",
+      "blurb": "Middle-earth, from the Shire to Mordor",
+      "chars": [
+        {
+          "id": "frodo-baggins",
+          "name": "Frodo Baggins",
+          "aliases": [
+            "Frodo"
+          ],
+          "clues": [
+            "Is short",
+            "Carries a heavy burden",
+            "Comes from a quiet village"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "samwise-gamgee",
+          "name": "Samwise Gamgee",
+          "aliases": [
+            "Sam",
+            "Samwise"
+          ],
+          "clues": [
+            "Is a gardener",
+            "Is fiercely loyal",
+            "Is short"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "gandalf",
+          "name": "Gandalf",
+          "aliases": [
+            "Gandalf the Grey",
+            "Gandalf the White"
+          ],
+          "clues": [
+            "Is a wizard",
+            "Has a long beard",
+            "Carries a staff"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "aragorn",
+          "name": "Aragorn",
+          "aliases": [
+            "Strider"
+          ],
+          "clues": [
+            "Is a ranger",
+            "Is heir to a throne",
+            "Uses a sword"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "legolas",
+          "name": "Legolas",
+          "aliases": [],
+          "clues": [
+            "Is an elf",
+            "Uses a bow",
+            "Is a prince"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "gimli",
+          "name": "Gimli",
+          "aliases": [],
+          "clues": [
+            "Is a dwarf",
+            "Uses an axe",
+            "Has a friendly rivalry with an elf"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "gollum",
+          "name": "Gollum",
+          "aliases": [
+            "Smeagol",
+            "Sméagol"
+          ],
+          "clues": [
+            "Talks to himself",
+            "Lives in a cave",
+            "Is obsessed with a treasure"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "sauron",
+          "name": "Sauron",
+          "aliases": [],
+          "clues": [
+            "Is a villain",
+            "Is usually shown as a giant eye",
+            "Forged a ring"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "saruman",
+          "name": "Saruman",
+          "aliases": [],
+          "clues": [
+            "Is a wizard",
+            "Has a long beard",
+            "Betrays his friends"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "boromir",
+          "name": "Boromir",
+          "aliases": [],
+          "clues": [
+            "Is a soldier",
+            "Is the son of a ruler",
+            "Is tempted by power"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "bilbo-baggins",
+          "name": "Bilbo Baggins",
+          "aliases": [
+            "Bilbo"
+          ],
+          "clues": [
+            "Is short",
+            "Went on an adventure with dwarves",
+            "Wrote a book"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "galadriel",
+          "name": "Galadriel",
+          "aliases": [],
+          "clues": [
+            "Is an elf",
+            "Is a queen",
+            "Gives gifts to travelers"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "arwen",
+          "name": "Arwen",
+          "aliases": [],
+          "clues": [
+            "Is an elf",
+            "Is in love with a human",
+            "Gives up immortality"
+          ],
+          "obscure": false
+        }
+      ]
+    },
+    {
+      "id": "games",
+      "name": "Video game icons",
+      "blurb": "Famous faces from all over gaming",
+      "chars": [
+        {
+          "id": "sonic-the-hedgehog",
+          "name": "Sonic the Hedgehog",
+          "aliases": [
+            "Sonic"
+          ],
+          "clues": [
+            "Is very fast",
+            "Is blue",
+            "Collects rings"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "master-chief",
+          "name": "Master Chief",
+          "aliases": [
+            "John-117",
+            "Chief"
+          ],
+          "clues": [
+            "Wears armor",
+            "Is a super soldier",
+            "Never shows his face"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "kratos",
+          "name": "Kratos",
+          "aliases": [],
+          "clues": [
+            "Is a god",
+            "Has a son",
+            "Fights with blades on chains"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "lara-croft",
+          "name": "Lara Croft",
+          "aliases": [
+            "Lara"
+          ],
+          "clues": [
+            "Is an explorer",
+            "Raids tombs",
+            "Uses two pistols"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "pac-man",
+          "name": "Pac-Man",
+          "aliases": [
+            "Pacman",
+            "Pac Man"
+          ],
+          "clues": [
+            "Is yellow",
+            "Eats dots",
+            "Is chased by ghosts"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "solid-snake",
+          "name": "Solid Snake",
+          "aliases": [
+            "Snake"
+          ],
+          "clues": [
+            "Is a spy",
+            "Hides in a cardboard box",
+            "Is a soldier"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "cloud-strife",
+          "name": "Cloud Strife",
+          "aliases": [
+            "Cloud"
+          ],
+          "clues": [
+            "Has spiky hair",
+            "Carries a huge sword",
+            "Is a mercenary"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "steve",
+          "name": "Steve",
+          "aliases": [
+            "Minecraft Steve"
+          ],
+          "clues": [
+            "Is blocky",
+            "Builds things",
+            "Digs for resources"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "geralt-of-rivia",
+          "name": "Geralt of Rivia",
+          "aliases": [
+            "Geralt"
+          ],
+          "clues": [
+            "Hunts monsters",
+            "Has white hair",
+            "Carries two swords"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "mega-man",
+          "name": "Mega Man",
+          "aliases": [
+            "Megaman",
+            "Rock"
+          ],
+          "clues": [
+            "Is a robot",
+            "Is blue",
+            "Has an arm cannon"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "crash-bandicoot",
+          "name": "Crash Bandicoot",
+          "aliases": [
+            "Crash"
+          ],
+          "clues": [
+            "Is an animal",
+            "Spins to attack",
+            "Breaks crates"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "arthur-morgan",
+          "name": "Arthur Morgan",
+          "aliases": [
+            "Arthur"
+          ],
+          "clues": [
+            "Is a cowboy",
+            "Is part of a gang",
+            "Rides a horse"
+          ],
+          "obscure": false
+        }
+      ]
+    },
+    {
+      "id": "warcraft",
+      "name": "Warcraft",
+      "blurb": "Heroes and villains of Azeroth",
+      "chars": [
+        {
+          "id": "thrall",
+          "name": "Thrall",
+          "aliases": [
+            "Go'el"
+          ],
+          "clues": [
+            "Is an orc",
+            "Was raised as a slave",
+            "Is a shaman"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "jaina-proudmoore",
+          "name": "Jaina Proudmoore",
+          "aliases": [
+            "Jaina"
+          ],
+          "clues": [
+            "Is a mage",
+            "Is human",
+            "Comes from a naval family"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "arthas-menethil",
+          "name": "Arthas Menethil",
+          "aliases": [
+            "Arthas",
+            "The Lich King"
+          ],
+          "clues": [
+            "Was a prince",
+            "Wields a cursed sword",
+            "Betrayed his kingdom"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "sylvanas-windrunner",
+          "name": "Sylvanas Windrunner",
+          "aliases": [
+            "Sylvanas"
+          ],
+          "clues": [
+            "Is an elf",
+            "Uses a bow",
+            "Is undead"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "illidan-stormrage",
+          "name": "Illidan Stormrage",
+          "aliases": [
+            "Illidan"
+          ],
+          "clues": [
+            "Is a night elf",
+            "Has a twin brother",
+            "Wears a blindfold"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "malfurion-stormrage",
+          "name": "Malfurion Stormrage",
+          "aliases": [
+            "Malfurion"
+          ],
+          "clues": [
+            "Is a druid",
+            "Has a twin brother",
+            "Has antlers"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "tyrande-whisperwind",
+          "name": "Tyrande Whisperwind",
+          "aliases": [
+            "Tyrande"
+          ],
+          "clues": [
+            "Is a night elf",
+            "Is a priestess",
+            "Leads an army"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "anduin-wrynn",
+          "name": "Anduin Wrynn",
+          "aliases": [
+            "Anduin"
+          ],
+          "clues": [
+            "Is a king",
+            "Is a priest",
+            "Wants peace"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "varian-wrynn",
+          "name": "Varian Wrynn",
+          "aliases": [
+            "Varian"
+          ],
+          "clues": [
+            "Is a king",
+            "Was a gladiator",
+            "Wields a famous sword"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "garrosh-hellscream",
+          "name": "Garrosh Hellscream",
+          "aliases": [
+            "Garrosh"
+          ],
+          "clues": [
+            "Is an orc",
+            "Was a warchief",
+            "Is aggressive"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "deathwing",
+          "name": "Deathwing",
+          "aliases": [
+            "Neltharion"
+          ],
+          "clues": [
+            "Is a dragon",
+            "Is a villain",
+            "Broke the world"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "ragnaros",
+          "name": "Ragnaros",
+          "aliases": [
+            "Ragnaros the Firelord"
+          ],
+          "clues": [
+            "Is made of fire",
+            "Rules an element",
+            "Is a raid boss"
+          ],
+          "obscure": false
+        },
+        {
+          "id": "kel-thuzad",
+          "name": "Kel'Thuzad",
+          "aliases": [
+            "Kelthuzad"
+          ],
+          "clues": [
+            "Is a lich",
+            "Was a human mage",
+            "Lives in a floating fortress"
+          ],
+          "obscure": false
+        }
+      ]
+    }
+  ],
+  "bundles": [
+    {
+      "id": "game-night",
+      "name": "Game night",
+      "decks": [
+        "marvel",
+        "dc",
+        "starwars"
+      ]
+    },
+    {
+      "id": "controller",
+      "name": "Controller in hand",
+      "decks": [
+        "nintendo",
+        "pokemon",
+        "games"
+      ]
+    },
+    {
+      "id": "fantasy",
+      "name": "Fantasy night",
+      "decks": [
+        "lotr",
+        "warcraft"
+      ]
+    },
+    {
+      "id": "everything",
+      "name": "Everything",
+      "decks": [
+        "marvel",
+        "dc",
+        "pokemon",
+        "nintendo",
+        "starwars",
+        "lotr",
+        "games",
+        "warcraft"
+      ]
+    }
+  ]
+}
