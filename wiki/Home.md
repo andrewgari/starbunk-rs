@@ -24,6 +24,7 @@ memory-safe, high-performance implementation.
 - [[bots/DJCova|DJCova]] — Voice channel music streaming (YouTube)
 - [[bots/RatBot|RatBot]] — Rat-themed SecretRat bot
 - [[bots/Ragtime|Ragtime]] — Trivia bot (question bank foundation; in development)
+- [[bots/Headcase|Headcase]] — Hidden-character guessing game with a private spectator board
 
 ### Infrastructure & Deployment
 - [[infrastructure/Architecture|Architecture]] — Monorepo layout, bot pattern, shared libraries
@@ -56,6 +57,7 @@ memory-safe, high-performance implementation.
 | DJCova  | `ghcr.io/andrewgari/starbunk-djcova`  | `crates/djcova/src/main.rs`  |
 | RatBot  | `ghcr.io/andrewgari/starbunk-ratbot`  | `crates/ratbot/src/main.rs`  |
 | Ragtime | `ghcr.io/andrewgari/starbunk-ragtime` | `crates/ragtime/src/main.rs` |
+| Headcase | `ghcr.io/andrewgari/starbunk-headcase` | `crates/headcase/src/main.rs` |
 
 ### Key Commands
 

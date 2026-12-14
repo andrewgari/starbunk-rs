@@ -7,6 +7,7 @@ members = [
     "crates/djcova",
     "crates/ratbot",
     "crates/ragtime",
+    "crates/headcase",
     "crates/e2e",
 ]
 resolver = "2"
