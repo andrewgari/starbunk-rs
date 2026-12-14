@@ -51,7 +51,7 @@ impl Library {
             .decks
             .iter()
             .position(|d| d.id == id)
-            .expect("found above");
+            .ok_or_else(|| CatalogError::NoSuchDeck(key.to_string()))?;
         let deck = self.decks.remove(pos);
         let mut changed = Vec::new();
         for b in &mut self.bundles {
@@ -177,7 +177,7 @@ impl Library {
             .bundles
             .iter()
             .position(|b| b.id == id)
-            .expect("found above");
+            .ok_or_else(|| CatalogError::NoSuchBundle(key.to_string()))?;
         Ok(self.bundles.remove(pos))
     }
 
