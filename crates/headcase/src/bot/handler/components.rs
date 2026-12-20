@@ -11,13 +11,13 @@ use serenity::all::{
 
 /// The modal a player answers in their own words in.
 fn words_modal(channel: u64, seq: u64) -> CreateModal {
-    let input = CreateInputText::new(InputTextStyle::Short, "Your answer", WORDS_INPUT)
+    let input = CreateInputText::new(InputTextStyle::Short, "Don't say the name.", WORDS_INPUT)
         .placeholder("e.g. Only on weekends")
         .max_length(200)
         .required(true);
     CreateModal::new(
         Route::WordsModal { channel, seq }.encode(),
-        "Answer the question",
+        "Answer in words",
     )
     .components(vec![CreateActionRow::InputText(input)])
 }

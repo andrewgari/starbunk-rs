@@ -13,7 +13,7 @@ impl Engine {
         match self.with_game(channel, |g| g.ask(user, question)) {
             Ok(posts) => {
                 self.perform(posts).await;
-                "Asked. Wait for someone to answer, then guess or pass.".into()
+                "Posted. Once someone answers, `/headcase guess` or `/headcase pass`.".into()
             }
             Err(e) => e.to_string(),
         }
@@ -50,7 +50,7 @@ impl Engine {
                 if correct {
                     "You got it!".into()
                 } else {
-                    "Not this time.".into()
+                    "Not it. Your turn is over.".into()
                 }
             }
             Err(e) => e.to_string(),

@@ -21,11 +21,11 @@ fn plain(game: &Game, user: u64) -> String {
 /// The board posted when the thread opens: every character and clue.
 pub fn board(game: &Game) -> String {
     let mut t = String::from(
-        "**Spectator board.** The players can't see this thread, so no spoilers in the main channel!\n\n",
+        "**SPECTATOR BOARD** · players can't see this thread. Keep spoilers out of the main channel.\n\n",
     );
     for p in &game.players {
         t.push_str(&format!(
-            "**{}** is **{}** ({})\n> Opening clue: {}\n> Other clues: {}\n",
+            "**{}** is **{}** · {}\n> Opening: {}\n> More: {}\n",
             esc(&p.name),
             esc(&p.hand.character.name),
             esc(&p.hand.deck_name),
@@ -52,13 +52,13 @@ pub fn spectator(game: &Game, ev: &GameEvent) -> Option<String> {
             turn,
             assist,
         } => format!(
-            "— Turn {turn} for {}{} —",
+            "▶ **Turn {turn}** · {}{}",
             who(game, *player),
-            if *assist { ", assist mode" } else { "" }
+            if *assist { " · assist" } else { "" }
         ),
         GameEvent::Asked {
             player, question, ..
-        } => format!("{} asks: *{}*", who(game, *player), esc(question)),
+        } => format!("❓ {} asks: *{}*", who(game, *player), esc(question)),
         GameEvent::Answered {
             answerer, answer, ..
         } => {
@@ -74,20 +74,24 @@ pub fn spectator(game: &Game, ev: &GameEvent) -> Option<String> {
             correct,
         } => {
             if *correct {
-                format!("{} guessed *{}*: right!", who(game, *player), esc(guess))
+                format!("✅ {} guessed *{}*: right.", who(game, *player), esc(guess))
             } else {
-                format!("{} guessed *{}*: wrong.", who(game, *player), esc(guess))
+                format!("✗ {} guessed *{}*: wrong.", who(game, *player), esc(guess))
             }
         }
-        GameEvent::Passed { player } => format!("{} passed.", who(game, *player)),
+        GameEvent::Passed { player } => format!("⏭ {} passed.", who(game, *player)),
         GameEvent::Hinted { player, hint } => {
-            format!("Hint for {}: {}", who(game, *player), esc(hint))
+            format!("💡 Hint for {}: {}", who(game, *player), esc(hint))
         }
-        GameEvent::GaveUp { player } => format!("{} gave up.", who(game, *player)),
+        GameEvent::GaveUp { player } => format!("🏳 {} gave up.", who(game, *player)),
         GameEvent::Solved { player, turns, .. } => {
-            format!("🎉 {} solved it in {turns}.", who(game, *player))
+            format!(
+                "🎉 {} solved it in {turns} turn{}.",
+                who(game, *player),
+                if *turns == 1 { "" } else { "s" }
+            )
         }
-        GameEvent::Finished { .. } => "Game over. This thread will be closed.".to_string(),
+        GameEvent::Finished { .. } => "🏁 Game over. Closing this thread.".to_string(),
     };
     Some(t)
 }

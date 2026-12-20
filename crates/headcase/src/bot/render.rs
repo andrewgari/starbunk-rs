@@ -13,7 +13,7 @@ mod views;
 pub use public::{opening, public};
 pub use spectator::{board, spectator};
 pub use views::{
-    deck_detail, help, library_list, lobby, peek, solo_help, solo_opening, solo_reveal,
+    deck_detail, help, in_play, library_list, lobby, peek, solo_help, solo_opening, solo_reveal,
 };
 
 /// Discord's message length limit, with a little headroom.
