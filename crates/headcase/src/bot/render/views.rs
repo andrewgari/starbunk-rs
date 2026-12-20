@@ -205,3 +205,49 @@ pub fn solo_reveal(hand: &Hand, turns: u32, solved: bool) -> String {
         )
     }
 }
+
+#[cfg(test)]
+mod peek_tests {
+    use super::*;
+    use crate::catalog::Character;
+
+    fn hand(name: &str) -> Hand {
+        Hand {
+            deck_id: "d".into(),
+            deck_name: "Deck".into(),
+            character: Character {
+                id: name.to_lowercase(),
+                name: name.into(),
+                aliases: vec![],
+                clues: vec!["Is strong".into(), "Has a hammer".into()],
+                obscure: false,
+            },
+            opening_clue: "Is strong".into(),
+        }
+    }
+
+    fn game() -> Game {
+        Game::new(
+            100,
+            vec![(1, "P1".into()), (2, "P2".into())],
+            vec![hand("Thor"), hand("Loki")],
+        )
+    }
+
+    /// The self row must never carry the viewer's own character unless solved,
+    /// including after giving up (spec rule 3).
+    #[test]
+    fn own_peek_row_hides_name_unless_solved() {
+        let mut g = game();
+        let p = peek(&g, Viewer::Player(1));
+        assert!(!p.contains("Thor") && p.contains("Loki"), "{p}");
+
+        g.players[0].gave_up = true;
+        let p = peek(&g, Viewer::Player(1));
+        assert!(!p.contains("Thor"), "gave-up self row leaked: {p}");
+
+        g.players[0].gave_up = false;
+        g.players[0].solved = true;
+        assert!(peek(&g, Viewer::Player(1)).contains("Thor"));
+    }
+}
