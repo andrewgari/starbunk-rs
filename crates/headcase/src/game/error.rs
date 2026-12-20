@@ -50,7 +50,7 @@ impl fmt::Display for GameError {
             Self::NoQuestionToAnswer => "There's no question waiting for an answer.",
             Self::CantAnswerOwnQuestion => "You can't answer your own question.",
             Self::PlayersCantSpectate => {
-                "Players can't watch the spectator board. That would spoil it."
+                "Players can't join the spectator thread: it shows every character. Use `/headcase peek`."
             }
             Self::AssistOnly => "Hints unlock in assist mode, once someone has guessed theirs.",
             Self::NoHintsLeft => "There are no more clues on file for your character.",

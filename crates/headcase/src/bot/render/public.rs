@@ -8,17 +8,28 @@ use crate::game::{Answer, FinalRow, Game, GameEvent};
 /// The message posted when the cards are dealt.
 pub fn opening(game: &Game) -> OutMsg {
     let mut t = String::from(
-        "**Headcase is on!** Everyone has a hidden character. Use `/headcase peek` to see everyone else's.\n\n**Opening clues**\n",
+        "**Cards dealt.** Everyone has a hidden character. `/headcase peek` shows everyone's but yours.\n\n**Opening clues**\n",
     );
     for p in &game.players {
         t.push_str(&format!(
-            "- {}: {}\n",
+            "- **{}** · {}\n",
             esc(&p.name),
             esc(&p.hand.opening_clue)
         ));
     }
-    t.push_str("\nOn your turn, ask one yes/no question with `/headcase ask`, then `/headcase guess` or `/headcase pass`.");
+    t.push_str("\n-# Your turn: `/headcase ask`, then `/headcase guess` or `/headcase pass`.");
     OutMsg::text(fit(t))
+}
+
+/// One-character cue for an answer, so state never rides on colour alone.
+fn glyph(a: &Answer) -> &'static str {
+    match a {
+        Answer::Yes => "✓",
+        Answer::No => "✗",
+        Answer::SortOf => "~",
+        Answer::NotSure => "?",
+        Answer::Words(_) => "💬",
+    }
 }
 
 fn name(game: &Game, user: u64) -> String {
@@ -34,12 +45,12 @@ pub fn public(game: &Game, channel: u64, ev: &GameEvent) -> Option<OutMsg> {
             assist,
         } => {
             let how = if *assist {
-                "Assist mode: open questions are fine, and `/headcase hint` gets you another clue."
+                "Ask anything with `/headcase ask`, or take a `/headcase hint`."
             } else {
-                "Ask one yes/no question with `/headcase ask`."
+                "`/headcase ask` a yes/no question about yourself."
             };
             OutMsg {
-                text: format!("<@{player}>, you're up (turn {turn}). {how}"),
+                text: format!("▶ **Turn {turn}** · <@{player}>, you're up. {how}"),
                 buttons: vec![],
                 ping: vec![*player],
             }
@@ -58,7 +69,7 @@ pub fn public(game: &Game, channel: u64, ev: &GameEvent) -> Option<OutMsg> {
             ]
             .into_iter()
             .map(|(a, style)| Button {
-                label: a.to_string(),
+                label: format!("{} {a}", glyph(&a)),
                 id: Route::Answer {
                     channel,
                     seq: *seq,
@@ -71,13 +82,13 @@ pub fn public(game: &Game, channel: u64, ev: &GameEvent) -> Option<OutMsg> {
             if *assist {
                 buttons.push(Button {
                     id: Route::Words { channel, seq: *seq }.encode(),
-                    label: "Answer in words".into(),
-                    style: Style::Primary,
+                    label: "Answer in words…".into(),
+                    style: Style::Secondary,
                 });
             }
             OutMsg {
                 text: format!(
-                    "{} asks: *{}*\nAnyone but {} can answer.",
+                    "❓ {} asks:\n> {}\n-# Anyone but {} can answer.",
                     name(game, *player),
                     esc(question),
                     esc(&game.name_of(*player))
@@ -91,32 +102,37 @@ pub fn public(game: &Game, channel: u64, ev: &GameEvent) -> Option<OutMsg> {
             answerer,
             answer,
             ..
-        } => OutMsg::text(format!(
-            "{} answered {}: **{}**",
-            name(game, *answerer),
-            esc(&game.name_of(*player)),
-            esc(&answer.to_string())
-        )),
+        } => {
+            let who = esc(&game.name_of(*answerer));
+            let head = match answer {
+                Answer::Words(w) => format!("💬 {who} answered: *{}*", esc(w)),
+                a => format!("{} **{}** — {who} answered.", glyph(a), a),
+            };
+            OutMsg {
+                text: format!("{head}\n<@{player}>, now `/headcase guess` or `/headcase pass`."),
+                buttons: vec![],
+                ping: vec![*player],
+            }
+        }
         GameEvent::Guessed {
             player,
             guess,
             correct,
         } => OutMsg::text(format!(
-            "{} guessed *{}*. {}",
+            "{} {} guessed *{}*. {}",
+            if *correct { "✅" } else { "✗" },
             name(game, *player),
             esc(guess),
-            if *correct {
-                "That's right!"
-            } else {
-                "Not quite."
-            }
+            if *correct { "Correct." } else { "Not it." }
         )),
-        GameEvent::Passed { player } => OutMsg::text(format!("{} passed.", name(game, *player))),
-        GameEvent::Hinted { player, hint } => {
-            OutMsg::text(format!("Hint for {}: {}", name(game, *player), esc(hint)))
-        }
+        GameEvent::Passed { player } => OutMsg::text(format!("⏭ {} passed.", name(game, *player))),
+        GameEvent::Hinted { player, hint } => OutMsg::text(format!(
+            "💡 Hint for {}: {}",
+            name(game, *player),
+            esc(hint)
+        )),
         GameEvent::GaveUp { player } => OutMsg::text(format!(
-            "{} gave up. Their character is revealed at the end.",
+            "🏳 {} gave up. Their character shows at the end.",
             name(game, *player)
         )),
         GameEvent::Solved {
@@ -125,12 +141,12 @@ pub fn public(game: &Game, channel: u64, ev: &GameEvent) -> Option<OutMsg> {
             assist_starts,
         } => {
             let mut t = format!(
-                "🎉 {} got it in {turns} turn{}!",
+                "🎉 {} solved it in {turns} turn{}.",
                 name(game, *player),
                 if *turns == 1 { "" } else { "s" }
             );
             if *assist_starts {
-                t.push_str(" Everyone else keeps going in **assist mode**: open questions, worded answers and hints.");
+                t.push_str("\n**Assist mode** is on for everyone still playing: open questions, answers in words, hints.");
             }
             OutMsg::text(t)
         }
@@ -143,24 +159,25 @@ pub fn public(game: &Game, channel: u64, ev: &GameEvent) -> Option<OutMsg> {
 
 fn final_text(rows: &[FinalRow], ended_early: bool) -> String {
     let mut t = String::from(if ended_early {
-        "**Game ended.**\n"
+        "🏁 **Game ended early.**\n\n"
     } else {
-        "**Game over!**\n"
+        "🏁 **Game over.**\n\n"
     });
     for r in rows {
+        let turns = format!("{} turn{}", r.turns, if r.turns == 1 { "" } else { "s" });
         let how = if r.solved {
-            format!("got it in {}", r.turns)
+            format!("solved in {turns}")
         } else {
-            format!("didn't get it after {}", r.turns)
+            format!("not solved, {turns}")
         };
         t.push_str(&format!(
-            "- {} was **{}** ({}): {how} turn{}\n",
+            "{} **{}** · **{}** *{}* — {how}\n",
+            if r.solved { "✓" } else { "✗" },
             esc(&r.name),
             esc(&r.character),
             esc(&r.deck),
-            if r.turns == 1 { "" } else { "s" }
         ));
     }
-    t.push_str("\nToo obscure? An admin can pull a character with `/headcase-admin obscure`.");
+    t.push_str("\n-# Too obscure? Admins can pull a character: `/headcase-admin obscure`");
     t
 }

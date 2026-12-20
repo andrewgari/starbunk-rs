@@ -117,11 +117,11 @@ impl Engine {
             };
             let mut posts = Vec::new();
             if let Some(m) = lobby_message {
-                let names: Vec<_> = game.players.iter().map(|p| render::esc(&p.name)).collect();
+                let names: Vec<_> = game.players.iter().map(|p| p.name.clone()).collect();
                 posts.push(Post::Edit {
                     channel,
                     message: m,
-                    msg: OutMsg::text(format!("**Headcase** is under way: {}.", names.join(", "))),
+                    msg: render::in_play(&names, channel),
                 });
             }
             posts.push(Post::Send {
